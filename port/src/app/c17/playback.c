@@ -6,7 +6,7 @@
    offset_prompt: offset of the "go to bar" prompt in st_midi_fields_words.
    position_bound: the end marker tick (0xFFFF0). */
 enum {
-    stop_control = 53, play_control = 59, record_control = 45, sync_control = 47,
+    stop_button = 53, play_button = 59, record_ready = 45, record_button = 47,
     catchup_playing = 768, catchup_stopped = 50, menu_text = 32000,
     toggle_signature = 157, toggle_position = 156, toggle_hyper = 153,
     toggle_matrix = 154, toggle_algorithm = 133, refresh_mode = 0x101,
@@ -116,22 +116,22 @@ void refresh_transport_buttons(void)
     }
     if (changed_button(st_run_ptr, st_displayed_run_flags_word)) {
         if (st_word(st_displayed_run_flags_word)) {
-            main_object_deselect(stop_control);
-            main_object_select(play_control);
+            main_object_deselect(stop_button);
+            main_object_select(play_button);
             draw_tempo_value();
         } else {
-            main_object_select(stop_control);
-            main_object_deselect(play_control);
+            main_object_select(stop_button);
+            main_object_deselect(play_button);
             if ((decoded(st_external_sync_ptr) || decoded(st_recording_ptr))
                 && ((st_word(st_thru_display_word) && song_header_get(sync_offset)) || decoded(st_external_sync_ptr) == 4))
-                main_button_command(stop_control);
+                main_button_command(stop_button);
         }
         update_play_click_state();
     }
     if (changed_button(st_recording_ptr, st_displayed_recording_word))
-        set_button(record_control, st_word(st_displayed_recording_word));
+        set_button(record_ready, st_word(st_displayed_recording_word));
     if (changed_button(st_external_sync_ptr, st_displayed_play_mode_word))
-        set_button(sync_control, st_word(st_displayed_play_mode_word));
+        set_button(record_button, st_word(st_displayed_play_mode_word));
     short refresh = st_word(st_transport_refresh_state_word);
     if (refresh) {
         st_put_word(st_transport_refresh_state_word, 0);

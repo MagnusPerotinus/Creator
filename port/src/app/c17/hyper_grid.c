@@ -14,7 +14,7 @@ enum {
     last_mouse_tick = 0xffc00,
     maximum_length = 999,
     velocity_steps = 128,
-    transport_button = 0x3d, /* main page pause button (pause_button in main_buttons.h) */
+    pause_button = 0x3d, /* main page Pause button (main_buttons.h) */
     vertical_dead_zone = 9999, /* read_mouse_scaled: no limit on vertical movement */
     /* goto_event_position modes */
     move_cursor = 0x100,
@@ -50,7 +50,7 @@ void list_ruler_click(short column)
     set_song_position(delta + st_long(st_tick_offset_long) + st_long(st_list_start_long));
     bool stopped = !decoded(st_run_ptr);
     if (stopped)
-        main_button_command(transport_button);
+        main_button_command(pause_button);
     set_decoded(st_step_mode_ptr, 0);
     show_busy_mouse();
     do {
@@ -59,7 +59,7 @@ void list_ruler_click(short column)
     } while (st_word(st_mouse_buttons_word));
     show_arrow_mouse();
     if (stopped)
-        main_button_command(transport_button);
+        main_button_command(pause_button);
     restore_sync_mode();
 }
 

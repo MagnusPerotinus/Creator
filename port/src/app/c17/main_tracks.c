@@ -3,7 +3,7 @@
 
 /* Pixel offsets are relative to the parameter column (parameter_left). Header fields are byte offsets
    for track_parameter_get: 0 flags (bit 0 mute), 3 port and channel, 4 quantize grid, 8 scale,
-   0x12 loop length and 0x14 the ghost link (the names parameter_18 and loop_setting are historical).
+   0x12 loop length and 0x14 the ghost link.
    The 0x335xx values are atari_mem offsets of two-character language keys for alert_from_text, stored
    after the Unitor alert text (src/mem/application.c): a2 wrong track, a3 object 5, a4 object 6,
    a5 arrangement, a6 signature object. */
@@ -11,7 +11,7 @@ enum {
     output_boundary = 60, drag_inset = 19, undo_boundary = 70,
     unitor_select = 0x40, unitor_alternate = 0x80,   /* Unitor commands: 0x40 + n turns output n on, 0x80 + n off */
     output_mask = 0x1f, reset_header = -99, clear_mute = 0xfe,   /* -99: init_object's "pattern is an object" */
-    preset_word = 8, parameter_18 = 0x12, loop_setting = 0x14,
+    preset_word = 8, loop_length = 0x12, ghost_link = 0x14,
     first_auxiliary = 5, second_auxiliary = 6, signature_object = 15,   /* object 5 is the sync (tempo) object */
     signature_menu = 0x9d, undo_wrong_track = 0x335bd, undo_five = 0x335c0,   /* 0x9d: menu_items.h */
     undo_six = 0x335c3, undo_arrange = 0x335c6, undo_signature = 0x335c9
@@ -165,8 +165,8 @@ void main_track_preset(short object)
     main_object_select(preset_button);
     short fourth = track_parameter_get(4, object);
     short eighth = track_parameter_get(preset_word, object);
-    short saved_parameter = track_parameter_get(parameter_18, object);
-    short loop = track_parameter_get(loop_setting, object);
+    short loop = track_parameter_get(loop_length, object);
+    short ghost = track_parameter_get(ghost_link, object);
     short output = track_parameter_get(output_field, object);
     short index = (short)((output & output_mask) - 1);
     if (index >= 0 && (buttons() & 2)) {
@@ -176,12 +176,12 @@ void main_track_preset(short object)
             init_object(reset_header, object, output);
         else
             copy_object_header(object_number(index, 0), object);
-        track_parameter_set(loop_setting, object, loop);
+        track_parameter_set(ghost_link, object, ghost);
         track_parameter_set(output_field, object, output);
         if (object_has_data(object)) {
             track_parameter_set(4, object, fourth);
             track_parameter_set(preset_word, object, eighth);
-            track_parameter_set(parameter_18, object, saved_parameter);
+            track_parameter_set(loop_length, object, loop);
         } else {
             copy_object_header(object, 1);
         }

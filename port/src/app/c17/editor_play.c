@@ -1,10 +1,10 @@
 /* Song position, preview notes and temporary tempo overrides during scrubbing. */
 #include "song_panel.h"
 
-/* play_control: main page button 0x3D (pause_button in main_buttons.h); tempos are hundredths of
+/* pause_button: main page button 0x3D (main_buttons.h); tempos are hundredths of
    BPM (30 to 240 BPM, one BPM per pixel); channel_field: object header byte 3, port and channel. */
 enum {
-    play_control = 61, tempo_step = 100, slowest = 3000, fastest = 24000,
+    pause_button = 61, tempo_step = 100, slowest = 3000, fastest = 24000,
     channel_field = 3, channel_bits = 31, port_bits = 0xe0, preview_wait = 20000
 };
 
@@ -48,7 +48,7 @@ void scrub_from_editor_cursor(void)
     locate_song_at_cursor();
     bool start_playback = !decoded(st_run_ptr);
     if (start_playback)
-        main_button_command(play_control);
+        main_button_command(pause_button);
     short top = st_word(st_mouse_y_word);
     short initial = decoded(st_tempo_ptr);
     graf_mouse(2, NULL);   /* BUSY_BEE */
@@ -67,7 +67,7 @@ void scrub_from_editor_cursor(void)
     } while (st_word(st_mouse_buttons_word) == 2);
 
     if (start_playback)
-        main_button_command(play_control);
+        main_button_command(pause_button);
     set_decoded(st_tempo_override_ptr, initial);
     set_decoded(st_tempo_ptr, initial);
     graf_mouse(0, NULL);

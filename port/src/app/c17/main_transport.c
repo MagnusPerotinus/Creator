@@ -3,8 +3,8 @@
 #include "main_buttons.h"
 
 /* key_delay and the repeats are Kbrate arguments: keyboard repeat delay and rate while running.
-   stop_request is the svc_0C key that toggles the loader's run flag (pause). loop_field 0x14 is in fact
-   the header's ghost link field (see track_loop.c and linked_tracks.c). The 0x335xx values are atari_mem
+   stop_request is the svc_0C key that toggles the loader's run flag (pause). ghost_field 0x14 is the
+   header's ghost link field (see track_loop.c and linked_tracks.c). The 0x335xx values are atari_mem
    offsets of two-character language keys for alert_from_text and find_text (src/mem/application.c):
    a7 record warning, a9 external, aa internal, ab master, ac slave, ad overwrite. status_message makes
    update_file_menu_texts show the given text in its status box. unitor_shift (22) and unitor_locate (5)
@@ -12,7 +12,7 @@
 enum {
     key_delay = 11, play_repeat = 6, stop_repeat = 8, all_outputs = 255,
     stop_request = 0x2e, alternate_source = 0x100, cycle_field = 0x1d,
-    timer_offset = 8, reset_source = -99, loop_field = 0x14,   /* -99: init_object's "pattern is an object" */
+    timer_offset = 8, reset_source = -99, ghost_field = 0x14,   /* -99: init_object's "pattern is an object" */
     record_warning = 0x335cc, external_label = 0x335cf, internal_label = 0x335d2,
     master_label = 0x335d5, slave_label = 0x335d8, overwrite_warning = 0x335db,
     status_message = 32000, unitor_shift = 0x16, poll_rounds = 286,
@@ -178,11 +178,11 @@ static void record_track(short button, short object, short previous_sync)
     st_put_word(st_record_state_word, 1);
     short mode = 1;
     if (buttons() == 2 && object_has_data(object)) {
-        if (track_parameter_get(loop_field, object) && alert_from_text(1, atari_mem + overwrite_warning) == 1) {
+        if (track_parameter_get(ghost_field, object) && alert_from_text(1, atari_mem + overwrite_warning) == 1) {
             set_colors_normal();
             return;
         }
-        track_parameter_set(loop_field, object, 0);
+        track_parameter_set(ghost_field, object, 0);
         mode = 2;
         prepare_track_header_copy();
         st_put_word(st_redraw_tracks_word, 1);

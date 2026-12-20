@@ -57,9 +57,9 @@ enum {
     segment_end = 0x5f0,
     upper_prompt = 0x322dd,
     last_position = 0xffff0,
-    transpose_button = 0x2f,
+    record_button = 0x2f,
     editor_button = 0x87,
-    locate_button = 0x3d,
+    pause_button = 0x3d,
     controller = 0xb0,
     umlaut_a = 0x84,
     umlaut_o = 0x94
@@ -299,7 +299,7 @@ static void ordinary_command(short scan, short modifiers, short saved_mode)
         break;
     case backslash:
         locate_song_at_cursor();
-        main_button_command(locate_button);
+        main_button_command(pause_button);
         return;
     default:
         if (scan >= first_digit && scan <= last_digit) {
@@ -363,7 +363,7 @@ void event_editor_key_command(void)
     case transpose:
         leave_editor();
         set_decoded(st_transpose_ptr, 3);
-        main_button_command(transpose_button);
+        main_button_command(record_button);
         main_button_command(editor_button);
         return;
     case transport_first:

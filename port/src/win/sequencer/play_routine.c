@@ -999,8 +999,11 @@ long transport_key(unsigned char key)
         interrupt_unlock();
         return svc_18();
     case '*': {                                   /* 0x4708E: from the left locator minus the pre-roll */
-        song_memory_refresh_end();                /* FUN_000465B0: the record buffer empty, */
-        loader_set_bits(var::request_flags, request_bit);   /* the program's header work requested */
+        /* 0x465B0 is a second entry of song_memory_refresh_end (0x465BC): it calls that and then sets bit 0
+           of 0x4A042; the port does the two steps here. The record buffer is empty again, and the
+           program's header work is requested. */
+        song_memory_refresh_end();
+        loader_set_bits(var::request_flags, request_bit);
         const std::int32_t pre_roll = song_ready() ? static_cast<std::int16_t>(song_word(record_pre_roll_offset)) : 0;
         return locate_and_run(loader_long(var::left_locator) - static_cast<std::uint32_t>(pre_roll) + song::first_bar);
     }

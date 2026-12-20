@@ -203,7 +203,7 @@ static void stop_position(void)
 static void transport_command(short command)
 {
     enum {
-        reset_outputs = 4, locate = 5, next = 6, previous = 7, query = 8,
+        reset_outputs = 4, locate = 5, wind_back = 6, wind_forward = 7, query = 8,
         set_position = 11, start = 12, send_sync = 23, saved_position = 24
     };
     long tick = st_long(st_requested_position_long);
@@ -250,8 +250,8 @@ static void transport_command(short command)
             send_two_messages(atari_mem + st_unitor_position_sysex_byte, atari_mem + st_sync_position_sysex_byte);
         }
         break;
-    case next: send_two_messages(atari_mem + st_unitor_sysex_11_1a_byte, atari_mem + st_sync_sysex_52_byte); break;
-    case previous: send_two_messages(atari_mem + st_unitor_sysex_11_19_byte, atari_mem + st_sync_sysex_51_byte); break;
+    case wind_back: send_two_messages(atari_mem + st_unitor_sysex_11_1a_byte, atari_mem + st_sync_sysex_52_byte); break;
+    case wind_forward: send_two_messages(atari_mem + st_unitor_sysex_11_19_byte, atari_mem + st_sync_sysex_51_byte); break;
     case query: Midiws(short_message, atari_mem + st_unitor_sysex_12_24_byte); break;
     case start: send_two_messages(atari_mem + st_unitor_sysex_11_15_byte, atari_mem + st_sync_sysex_50_byte); break;
     case toggle_position:

@@ -1,9 +1,9 @@
 /* Pick a row with the drawing geometry, then dispatch the gesture. */
 #include "arrange_graphics.h"
 
-/* right_button and both_pressed are mouse button masks; scrub_button is main page button 0x3d
-   (pause_button in main_buttons.h), pressed to start and again to stop playback while scrubbing. */
-enum { right_button = 2, both_pressed = 3, scrub_button = 0x3d, mouse_tick_limit = 0xfff00,
+/* right_button and both_pressed are mouse button masks; pause_button is main page button 0x3d
+   (main_buttons.h), pressed to start and again to stop playback while scrubbing. */
+enum { right_button = 2, both_pressed = 3, pause_button = 0x3d, mouse_tick_limit = 0xfff00,
        number_width = 20, paired_width = 42, number_height = 19, lower_gap = 6, insert_grab = 8 };
 
 /* 0x11BD68 arrange_row_hit_test */
@@ -160,7 +160,7 @@ void arrange_ruler_click(void)
         select_internal_sync();
         started = !decoded(st_run_ptr);
         if (started)
-            main_button_command(scrub_button);
+            main_button_command(pause_button);
         set_decoded(st_scrub_72_ptr, 0);
         set_decoded(st_scrub_70_ptr, 0);
     }
@@ -189,7 +189,7 @@ void arrange_ruler_click(void)
     if (scrub) {
         if (st_word(st_mouse_buttons_word) != both_pressed) {
             if (started)
-                main_button_command(scrub_button);
+                main_button_command(pause_button);
             restore_sync_mode();
         }
         set_decoded(st_scrub_70_ptr, saved70);

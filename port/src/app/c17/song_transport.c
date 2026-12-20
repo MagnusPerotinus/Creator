@@ -19,7 +19,7 @@ enum {
     sync_display_offset = 6,    /* words in the transport options block */
     record_display_offset = 8,
     track_channel_mask = 0x1f,
-    sync_button = 0x2f,         /* main page Record button (record_button in main_buttons.h) */
+    record_button = 0x2f,         /* main page Record button (main_buttons.h) */
     sync_format = 0x14
 };
 
@@ -156,5 +156,5 @@ void start_sync_learning(short mode)
     /* Simulate a left click with the first event key flag on the Record button. */
     st_put_word(st_mouse_buttons_word, 1);
     st_put_word(st_event_keys_word, 1);
-    main_button_command(sync_button);
+    main_button_command(record_button);
 }
