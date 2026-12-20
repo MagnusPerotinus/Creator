@@ -5,21 +5,25 @@
 enum {
     channel_mask = 15,
     channel_byte = record_size - 1,
-    first_status = 0x70,
-    left_button = 1,
+    first_status = 0x70,     /* rows with a lower status (unused rows are 0x60) cannot be edited */
+    left_button = 1,         /* st_mouse_buttons_word bits */
     right_button = 2,
-    protect_empty = 1,
-    fixed_velocity = 2,
+    /* Definition flags (byte 5) */
+    protect_empty = 1,       /* new events only with Shift or Alternate held */
+    fixed_velocity = 2,      /* notes get the default velocity instead of the bar height */
     last_mouse_tick = 0xffc00,
     maximum_length = 999,
     velocity_steps = 128,
-    transport_button = 0x3d,
-    vertical_dead_zone = 9999,
+    transport_button = 0x3d, /* main page pause button (pause_button in main_buttons.h) */
+    vertical_dead_zone = 9999, /* read_mouse_scaled: no limit on vertical movement */
+    /* goto_event_position modes */
     move_cursor = 0x100,
     reload_cursor = 0x101
 };
 
 /* 0x1187E0 read_mouse_scaled */
+/* Read the mouse, but let the reported position move at most `horizontal`/`vertical` pixels from the last
+   reported one, so a fast drag still passes every grid cell. horizontal <= 0 just records the position. */
 short read_mouse_scaled(short horizontal, short vertical)
 {
     read_mouse();

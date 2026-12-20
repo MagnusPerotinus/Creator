@@ -1,6 +1,7 @@
 /* Arrange and the event editor reuse the same row pointers and filters. */
 #include "editor_session.h"
 
+/* main_list: main tree object of the Arrange list. */
 enum { saved_rows = 27, filter_count = 9, main_list = 84, arrange_chars = 24 };
 
 static void swap_word(int active, int other)
@@ -10,7 +11,8 @@ static void swap_word(int active, int other)
     be_write16(atari_mem + other, value);
 }
 
-/* 0x125560 swap_arrange_and_editor_layout */
+/* 0x125560 swap_arrange_and_editor_layout: exchange the active list state (rows, filters, cursor,
+   geometry) with the copy kept for the other page. */
 void swap_arrange_and_editor_layout(void)
 {
     for (int row = 0; row < saved_rows; ++row) {
@@ -70,7 +72,8 @@ short remember_or_find_event(short remember, short object)
     return 1;
 }
 
-/* 0x10B282 current_arrange_tick_offset */
+/* 0x10B282 current_arrange_tick_offset: in Arrange mode, the start of the cursor entry's pattern
+   (entry position from bar 1 minus its offset); 0 otherwise. */
 long current_arrange_tick_offset(void)
 {
     if (!song_header_get(arrange_setting))

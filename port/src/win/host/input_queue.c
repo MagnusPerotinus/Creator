@@ -18,10 +18,10 @@
 
 namespace {
 
-constexpr std::size_t queue_limit = 128;
+constexpr std::size_t queue_limit = 128;          /* events arriving while the queue is full are dropped */
 constexpr int start_x = 320;                      /* the pointer starts in the middle of the screen */
 constexpr int start_y = 200;
-constexpr std::uint32_t loader_buttons_address = 0x4A0DC;   /* svc 0x12 block + 0xAE */
+constexpr std::uint32_t loader_buttons_address = 0x4A0DC;   /* svc 0x12 block (0x4A02E) + 0xAE */
 constexpr int left_button = 1;
 constexpr int right_button = 2;
 constexpr int alternate_key = 8;
@@ -34,8 +34,8 @@ constexpr int shift_keys_mask = 15;
    pauses (at most 0.5 s each). */
 constexpr int macro_key = 0x3920;                 /* Alternate + Spacebar */
 constexpr int key_scan_mask = 0xFF00;
-constexpr std::size_t macro_count = 32;
-constexpr std::size_t macro_steps = 256;
+constexpr std::size_t macro_count = 32;           /* when all slots are used, the last one is recorded over */
+constexpr std::size_t macro_steps = 256;          /* further steps of a long macro are carried out, not recorded */
 constexpr DWORD macro_pause_limit = 500;           /* milliseconds */
 
 struct MacroStep {

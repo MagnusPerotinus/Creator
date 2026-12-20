@@ -3,9 +3,10 @@
 
    Object 5 holds tempo points: a P_USER 1 event (status 0x70, data 1 = 1, data 2 = whole BPM) at a song
    position, followed by a continuation whose first long is the sync position (bit 31 set) and whose last word
-   is the exact tempo * 100 - the same 12-byte events the recorder writes (recorder.c, 0x484D6). When the song
-   follows a sync position (sync_state bit 0: SMPTE or MIDI clock counted by sync_step, clock.c), passing a
-   point's sync position puts the song on the point's position and plays on at its tempo. */
+   is the exact tempo * 100 - the same 12-byte events the recorder writes (recorder.c, 0x484D6
+   write_tempo_event). When the song follows a sync position (sync_state bit 0: SMPTE or MIDI clock counted by
+   sync_step, clock.c), passing a point's sync position puts the song on the point's position and plays on at
+   its tempo. */
 #include "creator.h"
 #include "loader_addresses.hpp"
 #include "song_format.hpp"
@@ -106,7 +107,7 @@ std::uint32_t tempo_list_seek(std::uint32_t start)
 {
     if ((loader_byte(loader_var::sync_state) & 1) == 0)
         return start;
-    Event point = point_at(loader_var::point);    /* (A6 from FUN_00048530: the list's start) */
+    Event point = point_at(loader_var::point);    /* (A6 from FUN_00048530 tempo_list_reset: the list's start) */
     if (!point.valid())
         return start;
     std::uint32_t next = loader_long(loader_var::next_sync);
@@ -122,7 +123,8 @@ std::uint32_t tempo_list_seek(std::uint32_t start)
 void tempo_list_locate()
 {
     constexpr unsigned char relocate = 1;
-    constexpr unsigned char reset_slots_keep_tempo_list = 0x10 | 2;
+    constexpr unsigned char reset_slots_keep_tempo_list = 0x10 | 2;   /* locate (bit 1); bit 4: slots_reset keeps
+                                                                        the tempo list (track_slots.c) */
     loader_word(follow_count) = 0;
     const std::uint32_t position = tempo_list_seek(tempo_list_reset());
     if (loader_byte(loader_var::relocate_flags) != 0 || position >= song::take_end)

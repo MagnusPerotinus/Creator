@@ -8,6 +8,7 @@ enum {
     last_mouse_tick = 0xffff0,
     hit_padding = 2,
     max_handle = 16,
+    /* *_column: event list columns; *_shape: mouse forms; free_axis: both buttons held. */
     pitch_column = 3,
     velocity_column = 4,
     length_column = 5,
@@ -38,6 +39,9 @@ void snap_matrix_cursor_position(void)
     st_put_long(st_cursor_tick_long, offset - pc_lmod(offset, grid) + matrix_start());
 }
 
+/* Tests the decoded note against the mouse row and records it as the hit. The lower quarter of the
+   note (at most max_handle pixels) is the resize handle. A note off above the mouse on the first
+   candidate shows a hint instead. */
 static bool hit_note(short mouse_y, bool first)
 {
     short status = decoded(st_status_ptr);
@@ -180,6 +184,8 @@ static void velocity_click(long address)
     update_preview_request();
 }
 
+/* A click on an empty cell previews the pitch; a right click (erase_button) also inserts a note there,
+   using the status and velocity of the last note hit, unless the velocity option is on. */
 static void empty_click(void)
 {
     short status = st_word(st_hit_status_word);
@@ -199,6 +205,9 @@ static void empty_click(void)
     st_put_word(st_scroll_lock_word, 0);
 }
 
+/* A click in the matrix. On a note: with the velocity option set it edits the velocity; otherwise the
+   right button deletes the note, a click on its lower end changes its length and anywhere else drags
+   it. While stopped the editor is left in step mode. */
 void matrix_mouse_click(short step_mode)
 {
     open_object_in_editor(-1);

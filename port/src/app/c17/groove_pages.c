@@ -9,21 +9,21 @@
 enum {
     settings_object = 7,
     header_size = 44,
-    first_page = 0x283c,
+    first_page = 0x283c,     /* offset of the groove pages behind the settings object's header */
     page_size = 60,
     page_count = 8,
-    page_name = 50,
+    page_name = 50,          /* page bytes: name text at 50, page digit at 53 */
     page_number = 53,
     dialog_fields = 0x47 * 2,
-    grid_marker = 32,
+    grid_marker = 32,        /* byte 32 past a grid entry: '#' when its division is not finer than the grid */
     full_page = 10,
-    first_type = -5,
+    first_type = -5,         /* fields whose record item word is -5..-3 get the grid marker check */
     last_type = -3,
-    division_field = 8,
+    division_field = 8,      /* the division byte follows its grid byte by 8 */
     first_grid = 5,
     last_grid = 9,
     last_division = 10,
-    song_grooves = 0x330,
+    song_grooves = 0x330,    /* song header: the user groove tables (slot 1 of the bytes at 0x32F + slot) */
     dialog_count = 6
 };
 

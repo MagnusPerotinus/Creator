@@ -57,6 +57,7 @@ DisplayState &display()
 
 /* ---- layout ---- */
 
+/* the picture's rectangle inside the client area: centred, 640:400, black bars around it */
 RECT picture_rect(RECT client, const DisplayState &state = display())
 {
     const int width = client.right - client.left;
@@ -92,6 +93,7 @@ RECT picture_rect(RECT client, const DisplayState &state = display())
    from the loop bounds, so they use unchecked access. */
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
+/* software filter: for each picture pixel, the ST pixel it shows and its brightness weight */
 void build_map(DisplayState &state, int width, int height)
 {
     constexpr double coarse_lines = 0.6;          /* ST lines per pixel from which scanlines are not drawn */
@@ -132,7 +134,7 @@ void build_map(DisplayState &state, int width, int height)
     state.crt_valid = false;
 }
 
-/* a box blur along one direction: `count` values `step` apart, starting at `first` */
+/* a box blur along one direction: `count` values `step` apart, read from `from`, written to `output` */
 void box_blur(const unsigned char *from, unsigned char *output, int count, std::ptrdiff_t step)
 {
     constexpr int radius = 2;                     /* a 5-pixel box */
@@ -151,6 +153,7 @@ void box_blur(const unsigned char *from, unsigned char *output, int count, std::
     }
 }
 
+/* software filter: the monochrome ST screen (1 bit per pixel, MSB first) to tinted BGRX pixels with glow */
 void render_crt(DisplayState &state, std::span<const unsigned char, st_screen_bytes> screen, bool invert)
 {
     /* paper-white phosphor, a little blue; black is a very dark grey (the tube is never fully black) */
@@ -197,6 +200,7 @@ void render_crt(DisplayState &state, std::span<const unsigned char, st_screen_by
 
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
+/* refresh state.crt_pixels: the OpenGL profile (crt_auto.cpp) if it renders, else the software filter */
 void crt_update(DisplayState &state, int width, int height, const unsigned char *screen_bytes, bool invert)
 {
     const std::span<const unsigned char, st_screen_bytes> screen(screen_bytes, st_screen_bytes);
@@ -266,6 +270,7 @@ int display_cursor_size(RECT client)
     // Match the visible picture, independent of DPI and black bars. Keep a
     // minimum of one physical pixel per original pixel for small windows.
     const RECT picture = picture_rect(client, display());
+    /* 16 cursor pixels per 400 picture lines, as on the ST; 16 to 128 pixels */
     return std::clamp(MulDiv(picture.bottom - picture.top, 16, st_height), 16, 128);
 }
 
@@ -447,6 +452,7 @@ void fit_monitor(HWND window, const RECT *suggested)
                  SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
 }
 
+// Toggle between the decorated window and borderless full screen; the window placement is restored on leaving.
 void switch_mode(HWND window, DisplayState &state, bool restore_maximized = false)
 {
     if (state.changing_mode) return;

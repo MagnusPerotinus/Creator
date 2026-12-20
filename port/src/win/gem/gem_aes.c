@@ -1,6 +1,6 @@
 /* The small AES calls: the application's start and end, messages to other GEM programs, and the
-   system font's sizes of an ST in high resolution. Resources, objects, menu bar and alerts are in
-   gem_objects.c; windows, graf_* and fsel_input in gem_windows.c; evnt_multi, menus and form_do in
+   system font's sizes of an ST in high resolution. Resources are in resources.c; objects, menu bar and
+   alerts in gem_objects.c; windows, graf_* and fsel_input in gem_windows.c; evnt_multi, menus and form_do in
    gem_events.c. The signatures are those of the ST library (functions.h). */
 #include "creator.h"
 #include "stubs.h"

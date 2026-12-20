@@ -1,3 +1,5 @@
+/* Layout of the parameter block used by read_track_parameters, process_track_data
+   and normalize_track to fold track header settings into the events. */
 #ifndef CREATOR_TRACK_SETTINGS_H
 #define CREATOR_TRACK_SETTINGS_H
 

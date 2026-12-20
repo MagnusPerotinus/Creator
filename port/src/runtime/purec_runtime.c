@@ -60,6 +60,7 @@ short pc_isupper(short character)
     return value >= 'A' && value <= 'Z' ? ctype_upper : 0;
 }
 
+/* ASCII a-z to upper case in the low byte; the high byte is kept. */
 short pc_char_translate(short character)
 {
     unsigned mapped = (unsigned char)character;
@@ -73,7 +74,8 @@ short pc_abs(short value)
     return value < 0 ? (short)-value : value;
 }
 
-/* Pure C multiplies modulo 2^32. Preserve the port's zero-divisor rule.
+/* Pure C multiplies modulo 2^32. Preserve the port's zero-divisor rule:
+   division or remainder by zero gives 0.
    At LONG_MIN / -1 the 68000 magnitude routine returns the high bit set.
    Avoid evaluating the overflowing signed division or remainder in C. */
 long pc_lmul(long first, long second)

@@ -1,6 +1,11 @@
 /* Track peaks share the loader's meter bank with the panel and sync indicators. */
 #include "song_panel.h"
 
+/* bank_a, bank_b: byte offsets of the two panel level words in the loader's
+   meter bank (st_default_data_ptr), which starts with one level word per track.
+   *_bias and the shifts scale raw levels to meter pixels; *_high is the level
+   above which a meter is filled in the alternate fill style. external_sync: first song sync mode
+   whose sync meter glides towards its target. */
 enum {
     last_full_slot = 33, bank_a = 0x84, bank_b = 0x86, track_height = 23,
     panel_height = 71, side_height = 55, frame_offset = 62, external_sync = 3,
@@ -106,6 +111,7 @@ static void draw_sync_level(void)
 void draw_track_meters(short panel_only)
 {
     if (st_word(st_editor_open_word) || st_word(st_midi_panel_word)) {
+        /* The results are discarded, as in the original. */
         for (short row = tracks_per_pattern; row; --row)
             object_header_get((short)(channel_header + 2 * row), st_word(st_selected_track_word), st_word(st_selected_pattern_word));
         if (!(st_word(st_midi_panel_word) & 1))

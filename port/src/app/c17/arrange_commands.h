@@ -9,13 +9,13 @@
 enum {
     entry_records = 4,
     entry_bytes = entry_records * record_size,
-    pattern_status = 0x30,
+    pattern_status = 0x30,          /* status of an entry's first record: 0x30 + column */
     column_mask = 3,
     channel_mask = 15,
     columns = 4,
     tracks_per_pattern = 16,
-    zero_transpose = 63,
-    edit_lock = 0x100,
+    zero_transpose = 63,            /* the velocity byte holds the transpose + 63 */
+    edit_lock = 0x100,              /* word to 0x4A038: byte 1 = song memory is being edited, play held */
     default_bars = 4,
     last_position = tick_mask - 1
 };

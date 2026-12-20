@@ -8,7 +8,7 @@
 
 bool host_find_first(const char *pattern, HostFile &file)
 {
-    constexpr unsigned gemdos_directory = 0x10;
+    constexpr unsigned gemdos_directory = 0x10;   /* FA_DIR; other attributes are not passed on */
 
     WIN32_FIND_DATAA found;
     const HANDLE search = FindFirstFileA(pattern, &found);

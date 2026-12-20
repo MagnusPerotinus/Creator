@@ -2,6 +2,9 @@
    is measured in SMPTE subframes and tempo has four decimal places. */
 #include "song_panel.h"
 
+/* *_offset: longs in the page data (st_copy_source_word block); *_item: dialog objects; tempos are in
+   1/10000 BPM (25-250 BPM); begin_insert/end_insert are object_edit_phase steps; a tempo event is pseudo
+   event 1 (status 0x70) with a continuation record whose first word is tempo_extension. */
 enum {
     start_offset = 12, end_offset = 16, duration_offset = 28, bpm_offset = 32,
     duration_item = 8, bpm_item = 10, insert_item = 11, apply_item = 12,
@@ -49,6 +52,8 @@ static void lower_tempo(unsigned char *data, bool fixed_time, long length, long 
     }
 }
 
+/* Compute the tempo that fits the range into the duration. Out of range, halve or double the length or
+   duration (whichever the edited field leaves free) and try again. */
 static void fit_tempo(unsigned char *data, const void *field)
 {
     for (int attempt = 0; attempt < retry_limit; ++attempt) {
@@ -99,6 +104,8 @@ void recalculate_fittime_fields(long value, short index, void *field, void *page
     redraw_page_preserving_field(0);
 }
 
+/* Insert a tempo event with the fitted tempo at the range start, then move the range on by its length
+   so the next Insert continues after it. */
 static bool insert_tempo(short object)
 {
     new_track(object);

@@ -10,8 +10,10 @@ namespace {
 namespace fs = std::filesystem;
 constexpr wchar_t filename[] = L"Creator-Tutorial.html";
 
+// Writes the embedded guide to a new file (CREATE_NEW: never overwrites); a partial file is deleted.
 bool save_html(const fs::path &path)
 {
+    // Resource 301 is RT_RCDATA (type 10); CMakeLists.txt embeds docs/Creator-Tutorial.html under that id.
     const HRSRC info = FindResourceW(nullptr, MAKEINTRESOURCEW(301), MAKEINTRESOURCEW(10));
     if (!info) return false;
     const DWORD size = SizeofResource(nullptr, info);
@@ -35,6 +37,8 @@ int open_html(HWND owner)
 {
     // Do not open an existing HTML file from a song folder. Publish the
     // complete embedded document in the user's local application cache.
+    // It is written to a unique temporary name first and then renamed, so a
+    // browser never sees a half-written file.
     std::array<wchar_t, 32768> base{};
     const auto length = GetEnvironmentVariableW(L"LOCALAPPDATA", base.data(), base.size());
     if (length && length < base.size()) {
@@ -61,6 +65,8 @@ int open_html(HWND owner)
 }
 } // namespace
 
+// --export-tutorial: write the guide into the current folder.
 int tutorial_export() { return save_html(filename) ? 0 : 1; }
+// --tutorial: open the guide without starting the sequencer.
 int tutorial_main() { return open_html(nullptr); }
 void tutorial_open(HWND owner) { open_html(owner); }

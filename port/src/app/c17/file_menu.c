@@ -1,6 +1,10 @@
 /* The menu title area doubles as the status line while a file operation is active. */
 #include "song_files.h"
 
+/* load_* and import_file are menu items with their own status texts; file_tree is the resource tree of
+   the status line, status_text_offset the ob_spec of its object 1 (a TEDINFO whose text is replaced);
+   progress_draw is item 0 plus draw_object_at's whole-screen flag (10000); stop_delay is a busy wait after
+   stopping the song. */
 enum {
     load_arrangement = 28, load_tracks = 31, load_sequence = 34, import_file = 37,
     file_tree = 17, status_text_offset = 36, progress_draw = 10000, stop_delay = 20000
@@ -18,6 +22,8 @@ static void *menu_label(short item)
 }
 
 /* 0x11520A update_file_menu_texts */
+/* Show the label of menu item `item` (or `text` for file_banner) in the status line over the menu bar;
+   a negative item draws the menu bar again. */
 short update_file_menu_texts(short item, long text)
 {
     st_put_word(st_file_mode_word, 0);

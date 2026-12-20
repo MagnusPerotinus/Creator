@@ -5,6 +5,8 @@
 #include "st_memory.h"
 #include <string.h>
 
+/* stride: bytes per scratch row (320 pixels); data_offset: dat_table pointer in a GEM font header;
+   *_offset: the metric tables (three words each) after st_raster_base_word; *_slot: MFDB fields. */
 enum { stride = 40, raster_rows = 120, font_stride = 256, data_offset = 0x4c,
        glyph_width = 8, small_height = 8, tall_height = 16, max_columns = 29,
        lower_offset = 6, cap_offset = 12, foot_offset = 18, start_offset = 24,
@@ -66,11 +68,14 @@ static void copy_label(unsigned char *pixels, int start, int end, int height, sh
     unsigned char points[coordinates * 2];
     for (int point = 0; point < coordinates; ++point)
         be_write16(points + 2 * point, (uint16_t)corners[point]);
+    /* Mode 3 is the VDI replace mode S_ONLY. */
     copy_raster_block(st_word(st_vdi_word), 3, (long)st_address(points), (short)(descriptor >> word_bits),
                       (short)descriptor, (long)st_address(screen));
 }
 
-/* 0x12906E blit_parameter_text_raster */
+/* 0x12906E blit_parameter_text_raster
+   Draws text inside a patterned frame; style 1..3 picks the frame, a negative style inverts it.
+   Labels that do not fit (too tall, too short or too long) are not drawn. */
 void blit_parameter_text_raster(long address, short left, short top, short height, short style)
 {
     int inverse = style < 0;
@@ -123,7 +128,9 @@ void blit_parameter_text_raster(long address, short left, short top, short heigh
     copy_label(raster, start, start + (length + 1) * glyph_width - 1, height, left, top);
 }
 
-/* 0x12C636 draw_padded_parameter_text */
+/* 0x12C636 draw_padded_parameter_text
+   Centres text in width / 8 - 1 columns and draws it framed with the pattern for style
+   from the st_text_styles_word table. */
 void draw_padded_parameter_text(short left, short top, short width, void *text, short height, short style)
 {
     unsigned char padded[max_columns + 1];

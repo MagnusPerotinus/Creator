@@ -4,7 +4,7 @@
 
 enum {
     tracks_per_pattern = 16,
-    object_size = 24,
+    object_size = 24,          /* GEM OBJECT: ob_flags at 8, ob_state at 10, ob_x/y/width/height from 16 */
     flags_offset = 8,
     state_offset = 10,
     position_offset = 16,
@@ -24,7 +24,8 @@ void object_set_position(short index, short left, short top, void *tree)
     be_write16(bounds + rect_y, top);
 }
 
-/* The first row of the object grid precedes pattern zero. */
+/* Song objects 0-15 are the special objects (record buffer, arrangement, settings ...); the 16 tracks
+   of pattern p are objects (p + 1) * 16 onwards. */
 /* 0x114430 object_to_track_and_pattern */
 void object_to_track_and_pattern(short index, void *track, void *pattern)
 {

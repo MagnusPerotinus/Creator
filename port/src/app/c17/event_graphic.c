@@ -2,12 +2,12 @@
 #include "event_display.h"
 
 enum {
-    graphic_menu = 0x9b,
-    hold_samples = 501,
-    resize_group = 0x7a8,
-    normal_scale = 8,
-    double_scale = 16,
-    mono_inset = 5,
+    graphic_menu = 0x9b,      /* menu item that switches the note graphic on and off */
+    hold_samples = 501,       /* mouse reads the button must stay down on the bar before a drag starts */
+    resize_group = 0x7a8,     /* edit_note_length step code: absolute length, sort and redraw deferred */
+    normal_scale = 8,         /* ticks per pixel */
+    double_scale = 16,        /* ticks per pixel when the loader's double rate flag is set */
+    mono_inset = 5,           /* bar offset below the row top in high resolution (4 otherwise) */
     grip_offset = 5
 };
 
@@ -63,6 +63,7 @@ static struct note_bar current_bar(void)
     return bar;
 }
 
+/* True when only the left button stays down near the bar for hold_samples mouse reads. */
 static bool held_on_bar(struct note_bar bar)
 {
     for (int sample = 0; sample < hold_samples; ++sample) {
@@ -77,10 +78,11 @@ static bool held_on_bar(struct note_bar bar)
     return true;
 }
 
+/* Rubber-band the note's length. Dragging down over more rows gives the following notes the same length. */
 static void resize_bar(struct note_bar bar)
 {
     unsigned char width[2], height[2];
-    restore_mouse_shape(graf_mouse(3, NULL));
+    restore_mouse_shape(graf_mouse(3, NULL)); /* GEM POINT_HAND */
     graf_rubberbox(bar.x, bar.y, 2, (short)(st_word(st_font_height_word) / 2), width, height);
     hide_mouse();
     int rows = (short)be_read16(height) / st_word(st_font_height_word);
@@ -114,7 +116,7 @@ static void resize_bar(struct note_bar bar)
 static void move_bar(struct note_bar bar)
 {
     unsigned char drop_x[2], drop_y[2], tick[4];
-    restore_mouse_shape(graf_mouse(4, NULL));
+    restore_mouse_shape(graf_mouse(4, NULL)); /* GEM FLAT_HAND */
     graf_dragbox(bar.width, bar.height, bar.x, bar.y, (short)(bar.origin - 1), bar.y,
                  (short)(bar.width + editor_margin), bar.height, drop_x, drop_y);
     hide_mouse();
@@ -135,6 +137,8 @@ void drag_note_bar(void)
     struct note_bar bar = current_bar();
     if (!held_on_bar(bar))
         return;
+    /* The right third of a note's bar (at least 3 pixels) resizes it; in high resolution only its lower
+       part does. Anywhere else the bar moves. */
     int grip = bar.width / 3;
     if (grip < 3)
         grip = 3;

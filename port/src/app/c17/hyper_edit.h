@@ -9,26 +9,33 @@
 
 enum {
     hyper_rows = 16,
+    /* Row descriptor bytes: 0 status (0x60 = unused row), 1 data 1 (note or controller; 0 on a note row
+       matches any note), 2 grid (index into st_grid_ticks_word), 3 link flags, 5 delay (signed ticks),
+       6-7 note length, 8-15 name */
     row_bytes = 16,
     row_name = 8,
     row_grid = 2,
     row_link = 3,
     row_delay = 5,
     row_length = 6,
+    /* Definition bytes: 0 first row shown, 1 zoom, 2 row height, 4 style, 5 flags */
     definition_flags = 5,
-    field_bytes = 14,
+    field_bytes = 14,        /* field record size (field_edit.h) */
     format_offset = 10,
     point_bytes = 4,
     rectangle_bytes = 2 * point_bytes,
-    scroll_width = 12,
+    scroll_width = 12,       /* pixels of the vertical scrollbar at the left */
     title_columns = 8,
-    grid_hidden = 30000,
+    grid_hidden = 30000,     /* x of the next grid line when lines are too close to draw */
+    /* Codes from list_column_at_mouse: below 8000 a pixel column of the grid; 8000 (and above 8099) the
+       scrollbar; 8001 + n row field n (0 = row name); 8099 the column divider; 9001 + n setting n */
     scrollbar_code = 8000,
     row_field_base = 8001,
     divider_code = 8099,
     setting_base = 9001,
-    full_header = 293,
-    no_grid = -1,
+    full_header = 293,       /* width of the row settings with all columns shown */
+    no_grid = -1,            /* draw_list_row_bar spacing: take the grid from the row */
+    /* toggle_list_marker actions for the cursor event's bar */
     marker_restore = 0,
     marker_reset = 1,
     marker_blink = 2,

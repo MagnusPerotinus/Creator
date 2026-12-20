@@ -107,10 +107,10 @@ void initialize_loader()
     loader_uword(0x49FFE) = 16384;
     loader_uword(var::preview_marker) = 0xfffe;
     loader_uword(var::port_a_byte_count) = 1;
-    loader_uword(0x4A012) = 2;
-    loader_uword(0x4A016) = 1;
+    loader_uword(0x4A012) = 2;                    // port A bytes_needed (recorder.c input_ports)
+    loader_uword(0x4A016) = 1;                    // port B byte_count, bytes_needed
     loader_uword(0x4A018) = 2;
-    loader_uword(0x4A01E) = 1;
+    loader_uword(0x4A01E) = 1;                    // port C byte_count, bytes_needed
     loader_uword(0x4A020) = 2;
     loader_uword(var::selected_object) = 16;
 
@@ -150,7 +150,7 @@ void initialize_loader()
     loader_uword(0x4A0F8) = 1;
     loader_uword(0x4A0FA) = 2;
     loader_uword(0x4A0FE) = 12;
-    loader_uword(0x4A108) = 16250;
+    loader_uword(0x4A108) = 16250;                // correction_divisor (tempo_list.c)
     loader_uword(var::port_speed) = 42;
     loader_uword(var::table_base) = 128;
     loader_uword(var::table_offset) = 123;
@@ -193,7 +193,7 @@ void initialize_loader()
         loader_uword(base + 16) = 1;
         loader_uword(base + 18) = 2;
     }
-    set_loader_pointer(0x40A22, loader_address(0x4A1E0));
+    set_loader_pointer(0x40A22, loader_address(0x4A1E0));   // 0x4A1E0: the record write pointer (recorder.c)
     set_loader_pointer(0x40A26, loader_address(var::write_limit));
     set_loader_pointer(0x40A2A, loader_address(var::last_length));
     loader_long(0x40A2E) = 0x01F07F00;

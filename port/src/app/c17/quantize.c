@@ -4,15 +4,18 @@
 #include "event_fields.h"
 
 enum {
-    first_bar = 0x1e00,
-    last_edit_tick = 0xffff0,
+    first_bar = 0x1e00,         /* song position of the first bar */
+    last_edit_tick = 0xffff0,   /* end marker tick */
     take_end = 0xffffe,
-    loop_status = 0x40,
-    fallback_duration = 96,
+    loop_status = 0x40,         /* status nibble of the loop marker event */
+    fallback_duration = 96,     /* length given to a note without a matching release */
+    /* Song header offsets (song_header_get). */
     header_numerator = 0x1c,
     header_unit = 0x1e,
     header_grid = 0x20,
     active_bar_mode = 10,
+    /* st_operation_word values: partial (capture/residual) quantize, and the length operations
+       of quantize_cursor_note_length; below 12 the length is first rounded to the grid. */
     partial_quantize = 2,
     percent = 100,
     rounded_minimum = 11,
@@ -23,7 +26,9 @@ enum {
     subtract_length = 16
 };
 
-/* 0x1252B2 next_event */
+/* 0x1252B2 next_event
+   Decodes the next record. At the end marker (an ordinary record at tick_mask) it stays on the
+   current event and returns 1. */
 short next_event(void)
 {
     uint32_t previous = st_cursor_value();
@@ -34,7 +39,8 @@ short next_event(void)
     return 1;
 }
 
-/* 0x108756 append_event_extensions */
+/* 0x108756 append_event_extensions
+   Copies the continuation records that follow the current event (svc_2B each). */
 void append_event_extensions(void)
 {
     uint32_t saved = st_cursor_value();
@@ -50,7 +56,9 @@ void append_event_extensions(void)
     decode_at(saved);
 }
 
-/* 0x10865C set_note_length */
+/* 0x10865C set_note_length
+   Copies the event at the cursor into the new event list; a note start also gets its release
+   copied, moved to start + (current length + st_note_start_long), at most st_note_end_long. */
 void set_note_length(void)
 {
     if (ends_note())
@@ -94,7 +102,8 @@ static long grid_tick(long tick, long spacing, long rounding)
     return pc_lmul(pc_ldiv(adjusted, spacing), spacing);
 }
 
-/* 0x10AE4E quantize_cursor_note_length */
+/* 0x10AE4E quantize_cursor_note_length
+   Applies the st_operation_word length operation with grid_ticks to the note at the cursor. */
 void quantize_cursor_note_length(long grid_ticks, long rounding_offset)
 {
     if (decoded(st_flags_ptr) || !starts_note())
@@ -137,7 +146,9 @@ void quantize_cursor_note_length(long grid_ticks, long rounding_offset)
     st_set_cursor(saved);
 }
 
-/* 0x10ADB2 quantize_cursor_position */
+/* 0x10ADB2 quantize_cursor_position
+   Moves the event to the grid. Partial quantize skips events further than st_capture_word from
+   the grid and leaves st_residual_word percent of the distance. */
 long quantize_cursor_position(long grid_ticks, long rounding_offset, short shift_first)
 {
     if (decoded(st_flags_ptr))
@@ -202,7 +213,8 @@ void shift_all_notes(void *event)
     }
 }
 
-/* 0x109EC2 compute_bar_length */
+/* 0x109EC2 compute_bar_length
+   Splits first_bar into whole bars of the header signature and a remainder. */
 void compute_bar_length(void)
 {
     long beats = song_header_get(header_numerator);
@@ -230,7 +242,9 @@ static long grid_group(short spacing)
     }
 }
 
-/* 0x12A032 quantize_notes_to_grid_values */
+/* 0x12A032 quantize_notes_to_grid_values
+   Quantizes note starts before limit with a running offset (st_smoothed_word). Stores the number of distinct
+   targets and a smoothness score; quantizes the notes only when apply is set. */
 void *quantize_notes_to_grid_values(short apply, long limit, short grid, void *event,
                                     long first_tick, short capture)
 {

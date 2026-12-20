@@ -14,10 +14,10 @@ void midi_out_byte(int port, unsigned char byte); /* midi_devices.c */
 
 namespace {
 
-constexpr short st_high_resolution = 2;
+constexpr short st_high_resolution = 2;           /* Getrez: 0 low, 1 medium, 2 high (640x400 mono) */
 constexpr short keyboard_rates = 0x0F02;          /* Kbrate: 15 ticks delay, 2 ticks repeat */
-constexpr int logged_screens = 50;
-constexpr unsigned random_shift = 9;
+constexpr int logged_screens = 50;                /* CREATOR_SCREEN_TRACE logs this many Setscreen calls */
+constexpr unsigned random_shift = 9;              /* two rand() values (15 bits each) make 24 bits */
 constexpr long random_mask = 0xFFFFFF;            /* XBIOS Random gives 24 bits */
 
 /* Setscreen's "leave it as it is" */

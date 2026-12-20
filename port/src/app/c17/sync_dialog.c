@@ -3,6 +3,13 @@
 #include "field_edit.h"
 #include <string.h>
 
+/* start_time .. position_item: field ids (first word of a field entry) passed to
+   handle_sync_reference_action. load_item .. locate_item: object numbers returned
+   by the dialog. save_label, load_label, locate_label: ST addresses of texts.
+   sync_dialog: negative, so the tree comes from Creator's own table at
+   st_dialog_trees_byte rather than the resource file. invalid_rate: loader
+   status code for a bad frame format. existing: dialog flag set when track five
+   already holds a sync reference. */
 enum {
     sync_track = 5, frame_rate_item = 5, end_field = 7, position_field = 5,
     redraw_position = 0x100, format_mask_byte = 0xfe, normal_rate = 30, alternate_rate = 48,
@@ -159,6 +166,8 @@ void handle_sync_reference_action(long value, short index, void *field, void *pa
     }
 }
 
+/* Show Save and Select only when track five holds a reference, and read its
+   start time, start tick, tempo and last point back from the events. */
 static void configure_page(bool recorded, void *tree)
 {
     if (!recorded) {
@@ -188,6 +197,8 @@ static void configure_page(bool recorded, void *tree)
     st_put_word(st_sync_dialog_flags_word, st_word(st_sync_dialog_flags_word) | existing);
 }
 
+/* Fill the dialog's data block (shared with the transform work area) from the
+   loader and song settings. */
 static void sync_fields_from_song(bool recorded)
 {
     st_put_long(st_transform_work_long, st_long(st_reference_format_long));
@@ -211,6 +222,8 @@ static void sync_fields_from_song(bool recorded)
         memset(atari_mem + st_sync_dialog_text_byte, ' ', label_width);
 }
 
+/* After confirmation, send the saved position (send_unitor_command code 24) and
+   copy the time digits from the loader into the position display. */
 static void locate_reference(void)
 {
     if (alert_from_text(0, atari_mem + locate_label) != 2)
@@ -224,6 +237,8 @@ static void locate_reference(void)
     svc_37();
 }
 
+/* Run the button that closed the dialog. Returns true when the dialog should
+   open again, false for exit buttons. */
 static bool reference_action(short item, bool recorded)
 {
     switch (item) {

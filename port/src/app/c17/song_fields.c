@@ -3,17 +3,20 @@
 #include "song_panel.h"
 
 enum {
+    /* Main tree objects of the arrange entry fields and the track delay parameter. */
     offset_item = 0x5e,
     transpose_item = 0x61,
     move_item = 0x64,
     length_item = 0x67,
     delay_item = 0x82,
     double_click = 2,
-    toggle_format = 0x50,
-    last_unit = 8,
+    toggle_format = 0x50,       /* first two-choice format: an on/off field */
+    last_unit = 8,              /* highest signature unit index */
+    /* Descriptor indices of the delay fields (song header and track parameter). */
     header_delay_field = 17,
     track_delay_field = 7,
     driver_sync_command = 9,
+    /* Kbrate key repeat delay and rate in 20 ms ticks while stepping patterns. */
     key_delay = 11,
     key_repeat = 6
 };
@@ -28,7 +31,8 @@ short find_parameter_index(short item)
     return -1;
 }
 
-/* 0x11F15C main_page_field_click */
+/* 0x11F15C main_page_field_click
+   Track parameter objects edit the track; other objects edit their song field, if any. */
 void main_page_field_click(short item, short step)
 {
     if (item >= first_parameter_item && item < first_parameter_item + parameter_rows) {
@@ -121,6 +125,7 @@ static void edit_meter(short item, short offset, short step)
     }
 }
 
+/* After a tempo change, redraws the fields shown in milliseconds, which depend on the tempo. */
 static void refresh_tempo_displays(void)
 {
     if (st_word(st_midi_panel_word))
@@ -169,6 +174,7 @@ static void edit_pattern(short step)
 static void edit_sync(short offset, short step)
 {
     long value = song_header_get(offset);
+    /* Stepping up from the st_init_mode_word value sets -1 instead of stepping. */
     if (value == st_word(st_init_mode_word) && step == 1) {
         value = -1;
         step = 0;
@@ -199,7 +205,9 @@ static void edit_header(short item, short offset, short step)
         wait_mouse_release();
 }
 
-/* 0x11F1D0 edit_song_field */
+/* 0x11F1D0 edit_song_field
+   Selects the field (a newly selected field is only stepped when its edit word is 1) and applies
+   step to it. */
 void edit_song_field(short field, short step)
 {
     short item = active_item();

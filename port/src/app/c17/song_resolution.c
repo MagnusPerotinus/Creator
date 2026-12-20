@@ -2,6 +2,9 @@
 #include "song_panel.h"
 #include "menu_items.h"
 
+/* rate_offset: song header byte whose bit 0 selects double resolution (1536 instead of 768 ticks
+   per whole note). normal_step (loader word st_svc12_76_ptr) and normal_pre_roll (ticks) are
+   doubled with it. */
 enum {
     rate_offset = 0x32f, normal_ticks = 768, normal_step = 8, normal_pre_roll = 16,
     grid_divisions = 10, loop_divisions = 9, frame_rates = 4
@@ -34,7 +37,8 @@ static void divide_whole_note(short ticks, enum st_cell divisors, enum st_cell t
     }
 }
 
-/* 0x121DE6 restore_resolution_and_preroll */
+/* 0x121DE6 restore_resolution_and_preroll
+   Rebuilds the grid, signature and frame tick tables for the song's resolution. */
 void restore_resolution_and_preroll(void)
 {
     short doubled = (short)(song_header_get(rate_offset) & 1);

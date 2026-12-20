@@ -8,11 +8,12 @@
    write pointer (0x4A1E0, behind the song's event lists, in object 1) with the time of the song position;
    byte 5 gets the port in bits 4-5 (0x10 A, 0x20 B, 0x30 C). SysEx is written as an F0 event followed by
    continuation events of 6 data bytes each; the last one is marked. A song position pointer (F2) relocates
-   the song when following is on. Notes also go to the clock as outside steps (FUN_0004814A, clock.c).
+   the song when following is on. Notes also go to the clock as outside steps (FUN_0004814A, clock_note_step
+   in clock.c).
 
    MIDI clock and the real-time bytes FA-FC (0x48850, 0x489A6) are handled by clock.c (clock_midi_in).
    Also here: the tempo events written into the record buffer (svc 0x39, 0x484A6-0x484D6), the
-   record state (FUN_000465F8) and the filter table of svc 0x38. */
+   record state (FUN_000465F8, record_state) and the filter table of svc 0x38. */
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -75,7 +76,7 @@ constexpr unsigned char midi_clock = 0xF8;
 constexpr unsigned data_bits = 7;
 constexpr int sysex_chunk = 6;                    /* SysEx data bytes in one continuation event */
 constexpr std::uint32_t clocks_per_beat = 6;      /* a song position pointer counts MIDI beats */
-constexpr std::uint32_t ticks_per_beat = 0x30;
+constexpr std::uint32_t ticks_per_beat = 0x30;    /* a MIDI beat is a sixteenth note */
 constexpr std::uint32_t word_mask = 0xFFFF;
 
 constexpr unsigned top_bit = 0x80;
@@ -211,7 +212,7 @@ void set_up_record_buffer(unsigned request, Event event)
         event.set_tail(1);
     } else {
         Event start(loader_pointer(var::slot_42_event));   /* FUN_00046E0E */
-        if (start.address() <= events.address()) {         /* FUN_00043E80 */
+        if (start.address() <= events.address()) {         /* FUN_00043E80: object 1's first event */
             start = events;
         }
         set_write_pointer(start);

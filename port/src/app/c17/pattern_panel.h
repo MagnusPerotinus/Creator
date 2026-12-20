@@ -12,14 +12,14 @@ enum {
     field_stride = 14,
     parameter_rows = 11,
     last_paired_row = 31,
-    output_field = 3,
+    output_field = 3,           /* object header field: the track's output */
     full_redraw = 10,
-    silent_selection = 0x3db,
-    name_descriptor = 0x331b8,
-    editing_text = 4,
-    item_size = 24,
-    spec_offset = 12,
-    gem_depth = 8
+    silent_selection = 0x3db,   /* select_pattern source: update state without redrawing */
+    name_descriptor = 0x331b8,  /* atari_mem offset of the field descriptor used for name entry */
+    editing_text = 4,           /* st_screen_flags_word while a name is typed */
+    item_size = 24,             /* bytes per GEM OBJECT */
+    spec_offset = 12,           /* ob_spec */
+    gem_depth = 8               /* objc_draw / objc_find depth: the whole tree */
 };
 
 static inline short track_top(short track)

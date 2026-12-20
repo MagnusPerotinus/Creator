@@ -55,7 +55,9 @@ static short release_buffer(short depth)
     return (short)(depth * address_size);
 }
 
-/* 0x12E0BA reserve_screen_buffer */
+/* 0x12E0BA reserve_screen_buffer: mode 0 releases the last buffer. Otherwise take `bytes` (fewer if
+   short; mode 2 refuses with an alert) from the top of free song memory and lower the limit; returns
+   0, 1 when under 1000 bytes are free (a small fixed scratch area is used) or 2 when refused. */
 short reserve_screen_buffer(short unused, short mode, long bytes)
 {
     (void)unused;

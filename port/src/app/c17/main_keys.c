@@ -2,6 +2,14 @@
    over characters, with a second scan table for unhandled keys. */
 #include "main_buttons.h"
 
+/* Atari scan codes in the high byte: 0x12 is E, 0x27-0x29 the ; ' and ` keys, 0x2b backslash, 0x63/0x64
+   the keypad ( and ), 0x66 keypad *, 0x70 keypad 0, 0x72 keypad Enter, 0x78-0x81 Alt+1..Alt+0.
+   Keypad digits have scan codes above keypad_origin. status_offset is a byte of the song header with
+   option bits (2 active sense, 4 the Z key option, 8 active sense reset). undo_prompt and sense_prompt
+   are atari_mem offsets of language keys ("at" for undo_prompt); copy_prompt is the Atari address
+   (0x100000 + 0x3369A) of the text "Copy track to ..." because update_file_menu_texts takes a pointer.
+   tape_command is Unitor command 23 (send the sync message). remote_device and local_device are the
+   SysEx device numbers of key messages. The *_field values are song field indices for edit_song_field. */
 enum {
     scan_escape = 0x0100, scan_backspace = 0x0e00, scan_tab = 0x0f00,
     scan_editor = 0x1200, scan_rewind = 0x2700, scan_forward = 0x2800,
@@ -39,6 +47,7 @@ static void edit_name(void)
     st_put_word(st_clicks_word, 1);
 }
 
+/* Keys without Shift that are recognised by scan code. Returns false for other keys. */
 static bool plain_scan(unsigned scan)
 {
     switch (scan) {
@@ -61,6 +70,7 @@ static bool plain_scan(unsigned scan)
     case scan_home: edit_field_by_index(0, 0); break;
     case scan_escape: edit_name(); break;
     case scan_backspace:
+        /* Moves the track to Undo. Only the first press asks: a repeat within undo_delay does not. */
         if (!st_word(st_key_repeat_word) && alert_from_text(2, atari_mem + undo_prompt) == 1)
             break;
         save_track_for_undo();
@@ -79,6 +89,8 @@ static short key_index(unsigned scan, unsigned first)
     return (short)((scan - first) >> scan_shift);
 }
 
+/* Alternate + key: Alt+digit accesses an arrange bookmark (with the Shift state passed on), F1-F10 and
+   Shift+F1-F10 insert arrange channel masks, anything else is looked up as a menu shortcut. */
 static void alternate_scan(unsigned scan)
 {
     if (scan >= bookmark_first && scan <= bookmark_last)
@@ -91,6 +103,8 @@ static void alternate_scan(unsigned scan)
         dispatch_menu_shortcut((short)scan);
 }
 
+/* Asks with a two-button alert and stores the answer in one option bit of the song header:
+   button 2 sets the bit. */
 static void update_status(int bit, int prompt)
 {
     short flags = (short)song_header_get(status_offset);
@@ -100,6 +114,8 @@ static void update_status(int bit, int prompt)
     song_header_set(status_offset, flags);
 }
 
+/* Help with Shift: the active sense option. With exactly the right Shift key (modifier bit 0) it asks
+   instead whether an active sense break sends a reset message ("NoBreak" sets bit 3, clearing bit 1). */
 static void active_sense(void)
 {
     if (modifiers() != 1) {
@@ -112,6 +128,8 @@ static void active_sense(void)
     song_header_set(status_offset, flags);
 }
 
+/* Scan codes left over by the character commands, including all shifted keys: arrange entry editing,
+   step cursor, and F3-F10 (Shift+F3-F10) to store and recall locators. */
 static void secondary_scan(unsigned scan, short object)
 {
     Kbrate(key_delay, repeat_default);
@@ -156,6 +174,7 @@ static void secondary_scan(unsigned scan, short object)
     }
 }
 
+/* 'F': the tape control (TCM) mode alert; the current choice is the default button. */
 static void tape_control(void)
 {
     short choice = form_alert(st_word(st_command_option_word) ? 1 : 3, (const char *)atari_mem + st_tape_control_text);
@@ -174,6 +193,7 @@ static void cycle_to_entry(void)
         set_song_position(header_position_get(locator_setting) + first_bar);
 }
 
+/* 'y': switches between internal sync and the song's sync mode, keeping the other one for next time. */
 static void toggle_sync(void)
 {
     if (song_header_get(sync_offset)) {
@@ -186,6 +206,8 @@ static void toggle_sync(void)
     }
 }
 
+/* 'z': NETWORK mode (Normal, or Remote of NotatorALPHA). Sets the SysEx device number of the key
+   messages and sends the setup messages. */
 static void forwarding(void)
 {
     start_wait_timer();
@@ -204,6 +226,8 @@ static void forwarding(void)
     post_key_message_to_loader(atari_mem + st_key_manufacturer_byte);
 }
 
+/* '*' records as a left click, 'r' and 'W' as a right click; 'W' also fakes the right Shift key,
+   which makes Record record the sync track. */
 static void record_key(short key)
 {
     if (key == 'W')
@@ -310,6 +334,8 @@ void key_command(void)
     short object = current_object_number();
     short event = st_word(st_event_key_code_word);
     if (!(modifiers() & shift_keys)) {
+        /* Main keyboard digits enter a pattern number (not while recording); keypad digits 1-9
+           select tracks 1-9. */
         if (key >= '0' && key <= '9') {
             if (event <= keypad_origin) {
                 if (!decoded(st_external_sync_ptr) && !decoded(st_recording_ptr))
@@ -324,6 +350,8 @@ void key_command(void)
         if (plain_scan(scan))
             return;
     } else {
+        /* Shift + keypad 0-6 select tracks 10-16 (ASCII '0' - 0x27 = row 9). Shift + Return stops with
+           bit 0 of the external sync state set. */
         if (key >= '0' && key <= '6' && event > keypad_origin) {
             redraw_track_list_rows((short)((event & low_byte) - keypad_offset));
             return;

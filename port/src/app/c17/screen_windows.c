@@ -2,13 +2,18 @@
    software clipping flag can differ in low resolution or on the desktop. */
 #include "song_panel.h"
 
+/* full_screen: set_clip_rect left value that selects the whole screen. first/next_rectangle:
+   wind_get WF_FIRSTXYWH / WF_NEXTXYWH. no_restore: st_screen_flags_word bit that skips restoring
+   the saved screen. dialog_finish: form_dial FMD_FINISH, the last of the four stages. */
 enum {
     full_screen = -99, first_rectangle = 11, next_rectangle = 12,
     rect_bytes = 8, height_offset = 6, redraw_pending = 32, no_restore = 8,
     dialog_finish = 3
 };
 
-/* 0x12EEA6 set_clip_rect */
+/* 0x12EEA6 set_clip_rect
+   VDI clipping is enabled unless the rectangle is the saved work area. Software clipping is
+   always on in low/medium resolution or under a desktop application. */
 short set_clip_rect(short left, short top, short width, short height)
 {
     bool clip = false;
@@ -71,7 +76,8 @@ void draw_work_area(short left, short top, short width, short height)
     end_input_driver_interval();
 }
 
-/* 0x12F10E redraw_window_rectangles */
+/* 0x12F10E redraw_window_rectangles
+   Redraws the damaged area once per visible rectangle of the main window. */
 void redraw_window_rectangles(short left, short top, short width, short height)
 {
     unsigned char damage[rect_bytes], visible[rect_bytes] = {0};
@@ -104,6 +110,7 @@ void redraw_open_windows(void)
     if (!st_word(st_editor_open_word) && st_word(st_arrange_view_word))
         scroll_arrange_view(0, 0);
     short flags = st_word(st_screen_flags_word);
+    /* An odd, positive flag word without no_restore restores the saved screen first. */
     if (flags < 0 || (flags & no_restore) || !(flags & 1) || st_word(st_editor_open_word))
         st_put_word(st_screen_flags_word, 0);
     else

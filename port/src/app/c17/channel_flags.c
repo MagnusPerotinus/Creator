@@ -3,22 +3,22 @@
 
 enum {
     mask_slots = 10,
-    first_masks = 0x28,
-    second_masks = 0x2e4,
-    invalid_slot = 31,
-    mute_event = 0x70,
+    first_masks = 0x28,             /* song header: 10 stored mute words, tracks 1-16 */
+    second_masks = 0x2e4,           /* song header: the matching words for tracks 17-32 */
+    invalid_slot = 31,              /* error code for the loader status word */
+    mute_event = 0x70,              /* Creator meta event; data 3 mutes a track, 4 unmutes it */
     mute_on = 3,
     mute_off = 4,
-    stop_column = 0x4000,
-    stop_channel = 0x2000,
-    strip_item = 0x68,
+    stop_column = 0x4000,           /* loader request 0x4A03A: end the notes of a column's 16 tracks */
+    stop_channel = 0x2000,          /* loader request 0x4A03A: end the notes of one play slot */
+    strip_item = 0x68,              /* main tree object of the track number strip (channel_flags button) */
     strip_width = 21,
     label_x = 5,
     tall_baseline = 7,
     compact_baseline = 5,
     text_size = 8,
     tall_row = 16,
-    all_channels = 999,
+    all_channels = 999,             /* channel_flags_click action for the arrange_flags button: all tracks */
     right_button = 2,
     left_button = 1
 };
@@ -40,7 +40,8 @@ static void repaint_flags(void)
     restore_mouse_shape(draw_channel_flags());
 }
 
-/* 0x11ECA8 insert_arrange_channel_mask */
+/* 0x11ECA8 insert_arrange_channel_mask: store the cursor entry's mute masks in slot `mask_index`, or
+   recall the slot: record a mute event for each changed track and give the masks to the loader. */
 void insert_arrange_channel_mask(short store, short mask_index)
 {
     if (st_word(st_editor_open_word))
@@ -140,7 +141,7 @@ void draw_channel_flag(short muted, short number, short left, short top)
     short_to_text(number, 4, text);
     if (muted) {
         fill_rectangle(left, top, strip_width, height);
-        vswr_mode(st_word(st_vdi_word), 3);
+        vswr_mode(st_word(st_vdi_word), 3);   /* XOR: light digits on the filled box */
     } else {
         clear_rectangle(left, top, strip_width, height);
     }
@@ -155,6 +156,8 @@ static void remember_masks(void)
     st_put_word(st_saved_mask_second_word, st_word(st_channels_second_word));
 }
 
+/* Click on the arrange_flags button: Alternate inverts all masks; otherwise the left button unmutes and
+   the right button mutes all tracks, and a second click (or ending a solo) restores the saved masks. */
 static void toggle_all(void)
 {
     short first = st_word(st_channels_first_word);
@@ -193,7 +196,8 @@ static short mouse_track(void)
     return row_from_y(st_word(st_track_y_word));
 }
 
-/* 0x1128D8 channel_flags_click */
+/* 0x1128D8 channel_flags_click: toggle the mute of the track under the mouse and of each track the
+   drag passes; with a modifier key solo that track instead. */
 void channel_flags_click(short action, short vertical)
 {
     read_mouse_scaled(-1, vertical);

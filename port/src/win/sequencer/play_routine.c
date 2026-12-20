@@ -89,7 +89,7 @@ constexpr unsigned sync_busy_bit = 0x04;
 constexpr unsigned tempo_follow_bit = 0x01;       /* following outside steps */
 constexpr unsigned sync_follow_bit = 0x20;        /* the song follows a sync position */
 constexpr unsigned sync_wait_bit = 0x80;
-constexpr unsigned sync_mode_smpte = 0xA0;
+constexpr unsigned sync_mode_smpte = 0xA0;       /* sync_follow_bit | sync_wait_bit */
 constexpr unsigned low_byte = 0xFF;
 
 /* request_flags (byte 0x4A042) */
@@ -129,8 +129,8 @@ constexpr unsigned record_object = 1;
 constexpr unsigned object_7 = 7;
 constexpr int port_count = 6;                     /* MIDI ports A-F */
 constexpr int port_a_fast = 0x100;                /* port_speed: fast enough is >= 0x28 */
-constexpr unsigned sixteenth_ticks = 0x30;
-constexpr unsigned sixteenth_ticks_double = 0x60;
+constexpr unsigned sixteenth_ticks = 0x30;        /* ticks of a sixteenth (a 4/4 bar is 0x300) */
+constexpr unsigned sixteenth_ticks_double = 0x60; /* the same while double_rate is set */
 constexpr std::uint32_t without_bit_0 = 0xFFFFEU; /* a position, its lowest bit ignored */
 constexpr std::uint32_t bar_ticks = 0x300;        /* a bar of 4/4 */
 constexpr std::uint32_t last_locate = 0xFFF00U;   /* svc 0x27 ignores positions from here on */
@@ -139,9 +139,9 @@ constexpr std::uint32_t sync_jump = 0x46;         /* the sync fell back by more 
 constexpr int correct_first = 0x32;               /* passes until the first tempo list correction */
 constexpr int correct_every = 0x46;
 constexpr unsigned correct_scale_limit = 0x50;
-constexpr int data_request_wait = 0x1F4;          /* ticks a data request waits for its answer */
+constexpr int data_request_wait = 0x1F4;          /* ticks a data request waits for its answer (500) */
 constexpr int guard_limit = 100000;               /* passes of the play routine in one call */
-constexpr unsigned object_limit = 0x64F;
+constexpr unsigned object_limit = 0x64F;          /* the last object number (the table has 0x650) */
 constexpr unsigned tracks_mask = 0x1F;
 constexpr unsigned pattern_shift = 4;             /* pattern p = objects (p + 1) * 16 .. */
 constexpr unsigned bpm_scale = 100;               /* tempo values are BPM * 100 */
@@ -158,7 +158,7 @@ constexpr DWORD checksum_ms = 100;
 constexpr int locate_wait_ms = 200;
 constexpr int relocate_wait_ms = 1000;
 constexpr long cycles_per_round = 28;             /* st_count_down: 68000 cycles of one round */
-constexpr long cycles_per_ms = 8000;
+constexpr long cycles_per_ms = 8000;              /* the ST's 68000 runs at 8 MHz */
 
 bool song_ready() { return song::base() != nullptr; }
 std::uint32_t song_long(std::size_t offset) { return be_read32(song::at(offset)); }
@@ -279,8 +279,8 @@ void relocate()
     if (loader_has_bits(var::relocate_flags, keep_bit)) {      /* keep the play position */
         loader_byte(var::no_chase) = low_byte;
     } else {
-        /* 0x47458 FUN_0004763C: the MIDI clock counter starts from the song header word 8 (through FUN_00043DDA)
-           on every locate - without it the clocks' phase to the song depended on the timing */
+        /* 0x47458 FUN_0004763C: the MIDI clock counter starts from the song header word 8 (through FUN_00043DDA;
+           song_word here) on every locate - without it the clocks' phase to the song depended on the timing */
         if (song_ready()) {
             loader_word(var::clock_counter) = static_cast<std::int16_t>(song_word(clock_start_offset));
         }
@@ -328,7 +328,7 @@ std::uint16_t table_word(const unsigned char *table, std::ptrdiff_t offset)
 
 /* 0x4617A (request bit 2): four words of object 1's header (0x16-0x1C) from a word table the program sets up
    (its address = long table_base + long table_offset, read through FUN_00046E16), looked up with byte 6 and
-   word 0x12 of the current track's object (FUN_00043FB4) */
+   word 0x12 of the current track's object (FUN_00043FB4: object (pattern + 1) * 16 + track, as in svc_16) */
 void header_words_from_table()
 {
     constexpr std::ptrdiff_t table_before = 0x10000;   /* a second table lies this far below the first */

@@ -11,12 +11,14 @@ enum {
     gap_indent = 62,
     name_offset = 22,
     output_label_indent = 69,
-    star_flag = 0x100,
+    star_flag = 0x100,          /* bits of track header word 0, shown as '*', 'c' and 'f' */
     c_flag = 0x200,
     f_mask = 0xff
 };
 
-/* 0x123A98 set_text_metrics */
+/* 0x123A98 set_text_metrics
+   Paired tracks (32 rows) use half-height rows; with the 16-pixel font the
+   list also moves up and uses the medium font. */
 void set_text_metrics(void)
 {
     short height = st_word(st_font_height_word);
@@ -83,7 +85,10 @@ static unsigned char *track_field(short offset, short track)
     return st_pointer((uint32_t)object_field_address(offset, track, st_word(st_selected_pattern_word)));
 }
 
-/* 0x12381C draw_track_row */
+/* 0x12381C draw_track_row
+   Draw number, name, flags, parameter and output of the row in
+   st_selected_track_word. Rows that are and were empty are skipped unless a
+   redraw depth is set. */
 short draw_track_row(void)
 {
     short track = st_word(st_selected_track_word);
@@ -136,6 +141,8 @@ void draw_track_flags(short track_index)
     }
     draw_field_text(st_word(st_track_flags_x_word), track_top(track_index), atari_mem + st_track_flag_byte);
     st_put_word(st_boxed_text_word, boxed);
+    /* Kept from the original: drawing the flags also performs a pending swap of
+       directory entries 1 and 0 (record buffer and empty object) during playback. */
     if (st_word(st_global_position_word) == swap_pending && decoded(st_run_ptr)) {
         st_put_word(st_global_position_word, 0);
         swap_pattern_entries(1, 0);

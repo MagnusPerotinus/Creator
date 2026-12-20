@@ -3,6 +3,8 @@
 #include "matrix.h"
 #include <string.h>
 
+/* Byte offsets in the pattern block passed to the scanline primitives: 0 background, 2 grid and 4
+   accent words, then the two counter reloads, the screen stride and the word count. */
 enum {
     pattern_bytes = 14,
     grid_reload = 6,

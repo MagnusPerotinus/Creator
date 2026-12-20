@@ -5,10 +5,10 @@
 #include "editor_input.h"
 
 enum {
-    record_object = 1,
-    reset_interval = 50,
-    reset_buffer = 0x8000,
-    decode_attempts = 200
+    record_object = 1,          /* object holding the record buffer */
+    reset_interval = 50,        /* polls between record buffer resets while no editor is open */
+    reset_buffer = 0x8000,      /* st_buffer_request_ptr value that asks the loader to reset the buffer */
+    decode_attempts = 200       /* records skipped while looking for a non-neutral port */
 };
 
 /* 0x1110E0 cursor_at_end */
@@ -60,6 +60,8 @@ long step_input_grid_ticks(long length)
     return length - length % grid + grid;
 }
 
+/* Count held notes; only the first note of a chord moves the step cursor on by
+   the previous note's grid length plus any rest steps. */
 static void advance_step(void)
 {
     int held = (short)(st_word(st_saved_end_word) + 1);
@@ -79,6 +81,9 @@ static void advance_step(void)
     st_put_word(st_step_count_word, 0);
 }
 
+/* Without insert mode the step note replaces the values of the event under the
+   cursor; with it a new note is inserted at the step tick (or the sync reference
+   position). Returns true when the track changed. */
 static bool apply_step(void)
 {
     short status = decoded(st_status_ptr);
@@ -116,6 +121,8 @@ static long recorder_end(void)
     return (long)be_read32(st_cell_pointer(st_events_end_ptr));
 }
 
+/* Apply every record written since the last poll, then redraw the editor if
+   anything changed. */
 static void consume_steps(void)
 {
     if (recorder_end() < st_long(st_step_target_long)) {
@@ -151,6 +158,8 @@ void step_input_poll(void)
 {
     if (decoded(st_external_sync_ptr) || decoded(st_recording_ptr))
         return;
+    /* Editor 1 with step input on consumes records; otherwise the buffer is
+       reset immediately, or every reset_interval polls with no editor open. */
     if (st_word(st_editor_open_word) == 1) {
         if (st_word(st_step_enabled_word) || st_word(st_step_insert_word)) {
             consume_steps();

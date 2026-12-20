@@ -2,20 +2,22 @@
 #include "event_display.h"
 
 enum {
-    variant_event = 65,
-    first_unused = 27,
+    /* Pseudo event numbers (data 1 of status 0x70) */
+    variant_event = 65,      /* its name depends on the low bits of its extension's last byte */
+    first_unused = 27,       /* 27-48 have no name of their own; the name table resumes at 49 */
     next_named = 49,
     variant_mask = 7,
     default_key = 5,
-    variant_keys = 0x1b0,
+    variant_keys = 0x1b0,    /* byte offset of the variant name keys (3 bytes each) in st_value_keys_words */
+    /* SysEx manufacturer IDs: 1-0x30 in four tables of 12, 0x40-0x4C in the Japanese table */
     group_size = 12,
     last_grouped = 0x30,
     japanese_first = 0x40,
     japanese_last = 0x4c,
     fostex = 0x51,
-    tempo_format = 0xa4,
+    tempo_format = 0xa4,     /* tempo with two decimals (tempo_digits in field_edit.h) */
     tempo_x = 296,
-    relative_zero = 128
+    relative_zero = 128      /* pseudo event 2 stores its signed value offset by this */
 };
 
 /* 0x12EBEA enable_boxed_text */

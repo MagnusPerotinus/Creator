@@ -1,16 +1,25 @@
 /* Main track list, including drop targets outside the track rows. */
 #include "main_buttons.h"
 
+/* Pixel offsets are relative to the parameter column (parameter_left). Header fields are byte offsets
+   for track_parameter_get: 0 flags (bit 0 mute), 3 port and channel, 4 quantize grid, 8 scale,
+   0x12 loop length and 0x14 the ghost link (the names parameter_18 and loop_setting are historical).
+   The 0x335xx values are atari_mem offsets of two-character language keys for alert_from_text, stored
+   after the Unitor alert text (src/mem/application.c): a2 wrong track, a3 object 5, a4 object 6,
+   a5 arrangement, a6 signature object. */
 enum {
     output_boundary = 60, drag_inset = 19, undo_boundary = 70,
-    unitor_select = 0x40, unitor_alternate = 0x80,
-    output_mask = 0x1f, reset_header = -99, clear_mute = 0xfe,
+    unitor_select = 0x40, unitor_alternate = 0x80,   /* Unitor commands: 0x40 + n turns output n on, 0x80 + n off */
+    output_mask = 0x1f, reset_header = -99, clear_mute = 0xfe,   /* -99: init_object's "pattern is an object" */
     preset_word = 8, parameter_18 = 0x12, loop_setting = 0x14,
-    first_auxiliary = 5, second_auxiliary = 6, signature_object = 15,
-    signature_menu = 0x9d, undo_wrong_track = 0x335bd, undo_five = 0x335c0,
+    first_auxiliary = 5, second_auxiliary = 6, signature_object = 15,   /* object 5 is the sync (tempo) object */
+    signature_menu = 0x9d, undo_wrong_track = 0x335bd, undo_five = 0x335c0,   /* 0x9d: menu_items.h */
     undo_six = 0x335c3, undo_arrange = 0x335c6, undo_signature = 0x335c9
 };
 
+/* A track dropped left of the list goes to Undo: save_track_for_undo moves its events to object 2 and
+   empties it. Tracks without events are left alone. renew_song_and_refresh_cursor clears the external
+   sync state, so it is put back afterwards, with state 2 (replacing record) restored as 1. */
 static short drop_on_undo(void)
 {
     long track = track_directory_entry();
@@ -24,9 +33,12 @@ static short drop_on_undo(void)
     return (short)current;
 }
 
+/* Copies the dragged track onto another row. With the right button the track is moved instead (the
+   source is emptied afterwards), after a confirmation when the target already has events. */
 static void drop_on_track(short source, short target)
 {
     if ((buttons() & 2) && object_has_data(source) && object_has_data(target)) {
+        /* Button 1 of the alert cancels. */
         if (alert_from_text(2, atari_mem + st_move_track_byte) == 1)
             return;
         select_object_for_edit(target);
@@ -38,6 +50,8 @@ static void drop_on_track(short source, short target)
         st_put_word(st_record_finish_word, 1);
 }
 
+/* Drags the selected track's name and drops it on another row or on the Undo area left of the list.
+   Pattern 0 holds the channel presets and cannot be dragged. Returns the row for restore_mouse_shape. */
 static short drag_track(void)
 {
     if (!st_word(st_selected_pattern_word))
@@ -62,11 +76,16 @@ static short drag_track(void)
     return row;
 }
 
+/* A click in the track list selects the row. With a modifier key it also switches the Unitor output
+   with the track's number. A click on the already selected row then acts by column: parameter value,
+   output name (double click), track name (double click creates the track and edits its name) or drag. */
 void main_track_click(void)
 {
     short previous = track_index();
     redraw_track_list_rows(row_from_y(st_word(st_track_y_word)));
     if (modifiers()) {
+        /* Right button: output off. Otherwise output on, and without Shift all other outputs off first
+           (Unitor command 4 resets the outputs). */
         if (buttons() == 2) {
             send_unitor_command((short)(track_index() + unitor_alternate));
         } else {
@@ -93,9 +112,13 @@ void main_track_click(void)
     }
 }
 
+/* The Solo and Mute buttons and a click in the track flags column. Mute toggles bit 0 of the track's
+   flags byte; a right click in the flags column opens the output filter instead. */
 void main_track_flags(short button, short object)
 {
     if (button == solo_button) {
+        /* The lower 15 bits hold the soloed track's slot offset, bit 15 (solo_flag) is kept as it is.
+           A solo in use is switched off, otherwise the current track is soloed. */
         unsigned solo = (uint16_t)decoded(st_solo_ptr);
         if (solo & (solo_flag - 1)) {
             set_decoded(st_solo_ptr, (int)(solo & solo_flag));
@@ -126,12 +149,17 @@ void main_track_flags(short button, short object)
         track_parameter_set(0, object, (short)(flags | 1));
         main_object_select(mute_button);
     }
-    set_decoded(st_end_notes_ptr, object);
+    set_decoded(st_end_notes_ptr, object);   /* the play routine ends this object's sounding notes */
     redraw_track_flags(track_index());
     set_decoded(st_relocate_ptr, relocation_mask);
     wait_mouse_release();
 }
 
+/* The Preset button. Channel n (the low five bits of the output byte) has its preset header in track
+   n-1 of pattern 0. A right click stores the track's header as that preset. Otherwise the track takes
+   the preset (or default settings when it has no channel), keeping its ghost link and output; a track
+   with events also keeps its quantize, scale and loop length, and the header of an empty one is copied
+   to the record buffer (object 1). */
 void main_track_preset(short object)
 {
     main_object_select(preset_button);
@@ -163,6 +191,8 @@ void main_track_preset(short object)
     main_object_deselect(preset_button);
 }
 
+/* After Undo swapped an object with object 2, select it and say which special object was restored.
+   Restoring the signature object also switches the signature changes menu item back on. */
 static void show_restored_object(short object)
 {
     select_track_by_object(object);
@@ -194,6 +224,11 @@ static void show_restored_object(short object)
     redraw_tracks_and_parameters();
 }
 
+/* The Undo button. While recording, in a cycle recording with a record channel (record select), it
+   deletes what was recorded on the current record channel (not with the right button) and steps the
+   record channel back. Otherwise the loader's Undo key (svc_0C 0x6100) swaps the edited object with the
+   Undo copy in object 2 and returns its number. With the MIDI panel open only the current track may be
+   restored; another object is swapped back at once. */
 void main_track_undo(short object)
 {
     if (decoded(st_external_sync_ptr) || decoded(st_recording_ptr)) {

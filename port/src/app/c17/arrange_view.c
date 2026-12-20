@@ -2,6 +2,9 @@
 #include "arrange_graphics.h"
 #include <string.h>
 
+/* max_zoom: last index of the grid_ticks scale table; custom_line: vsl_type 7, the user-defined line
+   style restored after drawing; paired_warning: arrange_redraw_word value that shows the 32-track
+   warning (arrange_row_callback sets bit 1 for an entry in an odd column). */
 enum { area_width = 184, visible_lines = 13, max_zoom = 9, paired_warning = 3,
        all_seen = 0xff, custom_line = 7 };
 
@@ -127,7 +130,8 @@ static void clear_empty_columns(void)
     }
 }
 
-/* 0x11B722 for_each_arrange_row */
+/* 0x11B722 for_each_arrange_row: call the row hook for each entry in the redrawn column(s) until
+   one returns nonzero; with `repaint` also draw the ruler and clear columns without entries. */
 void for_each_arrange_row(short repaint, arrange_row_hook *row_callback)
 {
     unsigned char *head = arrange_events();

@@ -2,6 +2,8 @@
 #include "song_panel.h"
 #include <string.h>
 
+/* *_point: vst_point sizes; *_width: character cell widths of those fonts in pixels.
+   raster_mode: VDI MD_XOR. vdi_parameters: work_in words 0-9 set to 1, word 10 = 2 (raster coordinates). */
 enum {
     small_point = 4, medium_point = 9, large_point = 13,
     small_width = 6, medium_width = 8, raster_mode = 3,
@@ -59,7 +61,8 @@ void set_font_medium(void)
     select_font(medium_point, medium_width);
 }
 
-/* 0x103488 draw_text_on_fill */
+/* 0x103488 draw_text_on_fill
+   Fills the text's cell box with the current fill, then XORs the text onto it. */
 void draw_text_on_fill(short handle, short left, short baseline, void *text)
 {
     short font = st_word(st_font_override_word);
@@ -89,6 +92,8 @@ void buserr_probe_handler(void)
     st_put_word(st_font_blit_word, 1);
 }
 
+/* Moves the screen columns between left and right (screen addresses) up or down by height lines;
+   st_text_columns_word is the screen line length in words. */
 static void scroll_text_region(short height, void *left, void *right, long bottom, bool down)
 {
     short words = (short)pc_ldiv((long)(st_address(right) - st_address(left)), 2);

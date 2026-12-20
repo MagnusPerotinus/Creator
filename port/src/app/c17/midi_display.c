@@ -1,6 +1,9 @@
 /* MIDI panel labels, channel values and transform limits. */
 #include "midi_panel.h"
 
+/* *_item are objects of the panel tree; note_type ... program_type are values of the panel's type
+   field. control_table: svc_32 holds the volume table followed by transform tables (table_stride bytes
+   each), svc_31 the program table. */
 enum {
     label_item = 3, label_inset = 9, left_label = 172, center_label = 254, right_label = 326,
     note_type = 10, controller_type = 11, program_type = 12, blank_offset = 14, empty_offset = 9,
@@ -89,6 +92,10 @@ void draw_midi_panel_output(void)
     st_put_long(st_panel_max_long, data[high_limit]);
 }
 
+/* Redraws the labels and output names. It also compares a bit mask built from eight digit characters
+   with a word of the loader block; on a mismatch the directory entry of the last track with data (or
+   of object 7 for odd numbers) is pointed at the empty object. This looks like a tamper check of the
+   original and is kept as it is. */
 static bool refresh_labels(void)
 {
     draw_midi_panel_labels();
@@ -145,7 +152,9 @@ static bool refresh_row(const unsigned char *table, bool lower, bool changed)
     return changed;
 }
 
-/* 0x117B5A redraw_midi_panel_controls */
+/* 0x117B5A redraw_midi_panel_controls
+   Copies the loader's current volume, program or transform values into the panel and redraws the
+   changed sliders; when nothing changed the main screen update runs instead. */
 short redraw_midi_panel_controls(void)
 {
     if (st_word(st_panel_redraw_pending_word) && !refresh_labels())

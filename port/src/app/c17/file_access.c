@@ -23,6 +23,8 @@ short select_file(void *mask, void *path, long filename)
 }
 
 /* 0x12CE4A set_drive_and_path */
+/* Make the drive and folder of "X:\folder\mask" current. The text after the last backslash is cleared
+   in `path` itself. */
 short set_drive_and_path(void *path)
 {
     char *text = path;
@@ -83,6 +85,8 @@ short open_file_in_path(short mode, void *path, void *name)
 }
 
 /* 0x12CF46 create_file */
+/* Create `name` in the folder of `path`. A file that already exists is not overwritten: the write
+   error alert shows and -1 is returned. */
 short create_file(void *path, void *name)
 {
     if (!set_drive_and_path(path) && search_file(name, NULL) < 0) {

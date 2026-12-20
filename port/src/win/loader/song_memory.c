@@ -3,7 +3,7 @@
    Atari memory: big-endian, reached through the views of song_format.hpp.
 
    Layout, from song_base:
-     0x0000  header, 0x400 bytes of settings (words; defaults from FUN_00043ECC)
+     0x0000  header, 0x400 bytes of settings (words; defaults from FUN_00043ECC, header_defaults)
      0x0400  object table: 0x650 offsets (from song_base) of the objects, one long each
      0x1D40  objects, one after another in the order of their offsets: a 0x2C-byte header, then 6-byte
              events (long head + word); head bit 31 = continuation of the previous event, head & 0xFFFFF =
@@ -39,7 +39,7 @@ constexpr std::uint32_t objects_start = header_size + object_count * 4U;   /* 0x
 constexpr std::uint32_t list_end = 0x7FFFFFFFU;
 constexpr std::uint32_t continuation = 0x80000000U;
 constexpr std::ptrdiff_t event_bytes = song::event_size;
-constexpr std::ptrdiff_t move_block = 12;         /* FUN_00044E6E moves 12-byte blocks */
+constexpr std::ptrdiff_t move_block = 12;         /* FUN_00044E6E (in delete_range) moves 12-byte blocks */
 constexpr unsigned record_object = 1;
 constexpr unsigned undo_object = 2;
 constexpr unsigned word_mask = 0xFFFF;
@@ -96,7 +96,8 @@ be<std::uint32_t> &table(unsigned object)
 std::uint16_t header_word(std::size_t offset) { return be_read16(song::at(offset)); }
 void set_header_word(std::size_t offset, unsigned value) { be_write16(song::at(offset), static_cast<std::uint16_t>(value)); }
 
-/* FUN_00043E66 / 00043E80: address of object n, and of its first event; status 0x0A when n is too big. */
+/* FUN_00043E66 / 00043E80 (object_address, object_events): address of object n, and of its first event;
+   status 0x0A when n is too big. */
 unsigned char *object_address(unsigned object)
 {
     if (object > object_count) {
@@ -121,6 +122,8 @@ void header_defaults()
         std::size_t offset;
         unsigned value;
     };
+    /* among them: 0x04 = 0x650 objects, 0x08 = 0 (the MIDI clock counter at a locate, play_routine.c),
+       0x22 = 0x300 (the record pre-roll: a bar of 4/4) */
     constexpr std::array<Word, 15> words{{
         {0x00, 0x103}, {0x02, 0x1267}, {0x04, 0x650}, {0x06, 0x78}, {0x0C, 0}, {0x0E, 0},
         {0x10, 5}, {0x12, 5}, {0x14, 5}, {0x16, 5}, {0x18, 0}, {0x1A, 0xFF}, {0x22, 0x300}, {0x08, 0}, {0x0A, 0},
@@ -153,8 +156,8 @@ void renew_record_object()
     loader_set_bits(var::request_flags, request_bit);   /* then the loader jumps to 0x409D2 (the play routine's request) */
 }
 
-/* FUN_000465BC + FUN_00046542/4658E: object 1 starts after object 0's end marker, with a copy of object 0's
-   header; events_end is its (empty) event list. */
+/* FUN_000465BC + FUN_00046542/4658E (empty_record_object, renew_record_object): object 1 starts after
+   object 0's end marker, with a copy of object 0's header; events_end is its (empty) event list. */
 void rebuild_last_object()
 {
     table(record_object) = table(record_object) + static_cast<std::uint32_t>(song::object_header_size + song::event_size);

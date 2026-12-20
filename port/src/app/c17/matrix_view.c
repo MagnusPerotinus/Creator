@@ -3,6 +3,9 @@
 #include "matrix.h"
 #include <string.h>
 
+/* keyboard_item is the keyboard object of the keyboard tree, drawn once per octave. zoom_field and
+   pitch_field are editor tree objects showing the zoom and the first pitch. bar_label is the
+   draw_parameter_field format of the bar numbers. */
 enum {
     grid_pattern = 0x2a2a,
     accent_pattern = 0x3e3e,
@@ -77,6 +80,8 @@ static void draw_keyboard(const struct matrix_view *view)
     draw_note_bar_area(1);
 }
 
+/* Works out where bars and beats fall in the view and, when a refresh was requested, redraws the zoom
+   and pitch fields, the empty grid and (keyboard_refresh) the keyboard. */
 static void prepare_grid(struct matrix_view *view)
 {
     position_to_bar(matrix_origin() + view->tick);
@@ -116,6 +121,8 @@ static void paint_note(const struct matrix_view *view, int index, short end, sho
         set_column_end(index, end - view->top);
 }
 
+/* Draws the decoded note as a bar from its start down for its length. A note off seen before any note
+   in its column belongs to a note that began above the view and is drawn from the top. */
 static void draw_decoded_note(const struct matrix_view *view)
 {
     if (decoded(st_flags_ptr))

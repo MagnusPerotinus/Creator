@@ -188,7 +188,7 @@ LRESULT on_mouse(HWND handle, UINT message, WPARAM wparam, LPARAM lparam)
     GetClientRect(handle, &client);
     int x_position = 0;
     int y_position = 0;
-    /* letterbox, bulge */
+    /* letterbox: a point outside the picture is clamped to its edge */
     display_map_mouse(client, static_cast<short>(LOWORD(lparam)), static_cast<short>(HIWORD(lparam)), &x_position,
                       &y_position);
     input_set_mouse(x_position, y_position);
@@ -584,6 +584,8 @@ void screen_open_midi_ports()
     PostMessage(handle, message_midi_ports, 0, 0);
 }
 
+/* gem_events.c: a menu request (aes_request_menu) was handled; when the close question's Save Song could not
+   be chosen, the close is off and the user is told */
 void screen_menu_request_done([[maybe_unused]] const char *text, bool found)
 {
     if (!found && window_state().close_after_save) {
@@ -602,7 +604,7 @@ void screen_set_cursor(int shape)
         const bool hidden = shape == hide_cursor;
         if (state.cursor_hidden.exchange(hidden) == hidden) return;
     } else {
-        const int next = shape >= 0 && shape < 8 ? shape : 0;
+        const int next = shape >= 0 && shape < 8 ? shape : 0;   /* GEM forms 0-7; others (USER_DEF) show the arrow */
         if (state.cursor_shape.exchange(next) == next) return;
     }
     if (HWND handle = window()) {

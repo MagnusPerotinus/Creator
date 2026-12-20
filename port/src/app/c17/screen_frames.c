@@ -4,6 +4,7 @@
 #include "st_memory.h"
 #include "editor_services.h"
 
+/* xor_mode, replace_mode: VDI writing modes MD_XOR and MD_REPLACE. */
 enum { point_bytes = 4, corners_and_start = 5, xor_mode = 3, replace_mode = 1 };
 
 static void point(unsigned char *out, int horizontal, int vertical)
@@ -66,7 +67,7 @@ void clear_rectangle(short left, short top, short width, short height)
 /* 0x100DF2 fill_frame_pattern */
 void fill_frame_pattern(short left, short top, short width, short height)
 {
-    vsf_interior(st_word(st_vdi_word), 2);
+    vsf_interior(st_word(st_vdi_word), 2); /* FIS_PATTERN, then back to FIS_SOLID */
     fill_rectangle(left, top, width, height);
     vsf_interior(st_word(st_vdi_word), 1);
 }

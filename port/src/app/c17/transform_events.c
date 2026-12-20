@@ -12,26 +12,29 @@ enum {
     length_slot,
     tick_slot,
     slot_count,
+    /* rule_operations bits */
     add = 1,
     multiply = 2,
     ramp = 4,
     randomize = 8,
     lookup = 16,
+    /* Two-bit conditions in rule_time (tick in bits 0-1, position in bar in
+       bits 2-3, note length in bits 4-5): 0 any, 1 equal, 2 inside, 3 outside. */
     interval = 2,
     outside = 3,
     condition_mask = 3,
     bar_shift = 2,
     length_shift = 4,
     ramp_steps = 512,
-    map_base = 0x958,
+    map_base = 0x958,           /* byte offset of the 128-byte maps in object 7 (universal_map.c) */
     map_size = 128,
     map_count = 6,
     percent = 100,
     maximum_hundredths = 2500000,
-    high_value = 8,
-    first_bank = 5,
-    default_length = 24,
-    editing = 0x100,
+    high_value = 8,             /* pseudo event status bit that adds 128 to the value */
+    first_bank = 5,             /* pseudo events with a lower note number carry a value */
+    default_length = 24,        /* ticks of a new note-off when the rule sets no length */
+    editing = 0x100,            /* st_relocate_ptr values during and after an edit */
     finished = 0xb00
 };
 
@@ -136,6 +139,7 @@ static long modify_value(struct transform *edit, long value, long tick)
     return value;
 }
 
+/* A non-negative selector is a fixed value; -2 .. -6 take a working slot. */
 static long from_slot(const long *fields, short selector, long original)
 {
     if (selector >= 0)
@@ -164,6 +168,8 @@ static void write_value(int type, int pitch, long value, bool extended)
     set_decoded(st_velocity_ptr, value < 0 ? 0 : (short)value);
 }
 
+/* Move the note-off of a transformed note to match its channel, pitch and
+   length; if the event is no longer a note-on, delete the note-off. */
 static void update_release(const struct transform *edit, long tick, long length, uint32_t release)
 {
     uint32_t attack = st_cursor_value();
@@ -256,7 +262,10 @@ static void transform_one(struct transform *edit, int type, long tick, long leng
     }
 }
 
-/* 0x10CBD8 transform_events */
+/* 0x10CBD8 transform_events
+   Apply a rule to an object. edit_mode 0 runs a whole edit phase; 1 stops after
+   the first transformed event; other modes work from the current cursor. Copy
+   rules collect the results in the record buffer and merge them back. */
 void transform_events(short object_index, short edit_mode, void *settings)
 {
     const unsigned char *rule = settings;

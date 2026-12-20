@@ -2,6 +2,10 @@
    pattern and arrangement copies. The table start and length vary. */
 #include "song_panel.h"
 
+/* copy_dialog: resource tree number; the *_item values are its objects.
+   keyboard_accept: field page result for the Return key.
+   *_fields: field counts per mode; pattern_start, arrange_start: first field used.
+   dialog_x, dialog_y: offset of the dialog from the work area. */
 enum {
     whole_track = 0, track_segment = 1, pattern_segment = 2, arrangement_segment = 3,
     copy_dialog = 10, range_item = 13, pattern_item_id = 28, arrange_item_id = 47,
@@ -15,6 +19,8 @@ struct copy_request {
     long start, end, destination;
 };
 
+/* Show the dialog objects that belong to the copy mode and run it. Returns
+   true when the user accepted. */
 static bool ask_copy_mode(void *tree, short mode, bool initial)
 {
     object_hide(range_item, tree);
@@ -93,12 +99,15 @@ static void perform_copy(const struct copy_request *request, short mode)
             copy_track_command(source, target);
         return;
     }
+    /* A copy within one track whose target lies less than a segment length
+       before or inside the source range asks for confirmation (button 2). */
     long earliest = (long)(2u * (uint32_t)request->start - (uint32_t)request->end);
     if (source == target && earliest <= request->destination && request->destination < request->end
         && alert_from_text(1, atari_mem + st_overlap_key_byte) != 2)
         return;
     if (mode == pattern_segment) {
         for (short row = 0; row < tracks_per_pattern; ++row, ++source, ++target) {
+            /* A set channel bit excludes that row. */
             if (!test_channel_mask_bit(row, request->channels) && object_has_data(source))
                 copy_range(request, source, target);
         }

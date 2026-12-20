@@ -1,6 +1,9 @@
 /* Tempo and SMPTE references occupy a header and one six-byte continuation. */
 #include "song_panel.h"
 
+/* sync_object: object 5 holds the tempo/sync references; its header byte 6 (sync_parameter) = 99
+   means the list may be retimed without asking. Status 0x70 note 1 is a tempo event, note 55 a time
+   signature. */
 enum {
     sync_object = 5, sync_parameter = 6, sync_unlocked = 99, reference_class = 0x70,
     tempo_note = 1, signature_note = 55, signature_flag = 8, pair_bytes = 2 * record_size,
@@ -15,7 +18,9 @@ static bool is_tempo(void)
            && decoded(st_note_ptr) == tempo_note;
 }
 
-/* 0x109C00 insert_signature_event_pair */
+/* 0x109C00 insert_signature_event_pair: write a time signature event (and its continuation) at
+   `address`, opening a gap unless check_position is set and the event there has that tick; more than 255
+   beats sets signature_flag in the continuation. */
 void insert_signature_event_pair(long address, long tick, short beats, short unit, short check_position)
 {
     if (tick <= first_bar)
@@ -90,7 +95,9 @@ static void write_reference(const struct sync_reference_data *ref, unsigned char
     set_position(position() + ref->step);
 }
 
-/* 0x128542 retime_sync_reference_events */
+/* 0x128542 retime_sync_reference_events: rewrite the tempo event pairs from the cursor on: one per
+   grid step from `start`, each with `tempo` and the frame time it gives (after an alert unless the
+   list is unlocked). */
 void retime_sync_reference_events(long start, long tempo, long offset)
 {
     if (object_edit_phase(1, 0, sync_object))
@@ -109,7 +116,8 @@ void retime_sync_reference_events(long start, long tempo, long offset)
     object_edit_phase(2, 0, sync_object);
 }
 
-/* 0x12AD0C find_tempo_event */
+/* 0x12AD0C find_tempo_event: the tempo of the first tempo event from `start`; 0 if none. Its sync
+   time goes to st_tempo_event_limit_long. */
 long find_tempo_event(long start)
 {
     st_put_long(st_tempo_event_limit_long, no_tempo_limit);
@@ -125,7 +133,8 @@ long find_tempo_event(long start)
     return (short)be_read16(extension + 4) * tempo_scale + decoded(st_velocity_ptr);
 }
 
-/* 0x12AF54 write_tempo_events */
+/* 0x12AF54 write_tempo_events: append tempo events (two records each, svc_2B) every grid step from
+   `start` to `end`. */
 void write_tempo_events(long start, long end, long tempo, long offset)
 {
     struct sync_reference_data ref = begin_reference(start, tempo, offset);

@@ -8,7 +8,7 @@ enum {
     maximum_shift = 350000,
     last_drag_tick = 0xffff0,
     name_bytes = 14,
-    deleted_head = 0x7f000000
+    deleted_head = 0x7f000000       /* byte 0 = 0x7F: marked as deleted, as svc_23 does; svc_22 drops it */
 };
 
 /* 0x10D4EE compact_arrange_object */
@@ -18,6 +18,8 @@ void compact_arrange_object(void)
     compact_edited_track();
 }
 
+/* Open a gap of one entry (svc_21) at `address` and fill it: pattern event with zero transpose,
+   offset 0 and the default name. */
 static bool insert_pattern(uint32_t address, long relative, short pattern, short column)
 {
     uint32_t saved = st_cursor_value();
@@ -44,7 +46,8 @@ static bool insert_pattern(uint32_t address, long relative, short pattern, short
     return true;
 }
 
-/* 0x1112D4 add_new_pattern */
+/* 0x1112D4 add_new_pattern: a new, empty Arrange object (svc_17) holding one entry, pattern 1 in
+   column 0 at bar 1. */
 void add_new_pattern(void)
 {
     svc_17(arrange_object);
@@ -73,8 +76,8 @@ void insert_arrange_entry(void)
     if (check_arrange_event() || check_edit_allowed())
         return;
     uint32_t cursor = st_cursor_value();
-    short next = (short)((decoded(st_status_ptr) + 1) & column_mask);
-    set_decoded(st_relocate_ptr, edit_lock);
+    short next = (short)((decoded(st_status_ptr) + 1) & column_mask);   /* the new entry goes in the next column */
+    set_decoded(st_relocate_ptr, edit_lock);   /* 0x4A038 = 1: hold the play routine while memory moves */
     bool inserted = insert_pattern(cursor, position() - first_bar, decoded(st_note_ptr), next);
     st_set_cursor(cursor);
     if (inserted)
@@ -84,7 +87,8 @@ void insert_arrange_entry(void)
     restore_mouse_shape(redraw_editor());
 }
 
-/* 0x11C034 duplicate_arrange_entry */
+/* 0x11C034 duplicate_arrange_entry: add a copy of the pattern at the snapped tick; when an entry
+   already starts there in the same column, an alert asks first (button 1 cancels). */
 void *duplicate_arrange_entry(long target_tick, short pattern, short column)
 {
     unsigned char *entry = arrange_events();
@@ -118,6 +122,7 @@ static void finish_edit(uint32_t cursor)
     set_decoded(st_relocate_ptr, relocation_mask);
 }
 
+/* Delete the cursor entry and pull the later entries of its column up by the pattern's length. */
 static void remove_pattern(uint32_t cursor, long start, long length, short column)
 {
     if (count_events() <= entry_records) {
@@ -160,6 +165,8 @@ static long drop_tick(short row, bool append, long *shift)
     return position() + span;
 }
 
+/* List view drag: insert a copy of the cursor entry at the row under the mouse (one or two rows
+   below the list append it) and push the later entries of the column back by its length. */
 static void copy_to_row(short column, long length)
 {
     if (check_edit_allowed())
@@ -226,6 +233,8 @@ void delete_arrange_entry_command(void)
     restore_mouse_shape(redraw_editor());
 }
 
+/* A valid entry: a pattern event (status 0x3x, not a continuation), then exactly three
+   continuation records. */
 static bool valid_entry(const unsigned char *head)
 {
     if ((be_read32(head) & UINT32_C(0x80f00000)) != UINT32_C(0x00300000))
@@ -236,7 +245,8 @@ static bool valid_entry(const unsigned char *head)
     return !(head[entry_bytes] & continuation);
 }
 
-/* 0x11383A check_arrange_data */
+/* 0x11383A check_arrange_data: mode 0 only checks and offers a repair (alert button 2); mode 1
+   deletes the broken entries. Skipped under external sync. */
 void check_arrange_data(short mode)
 {
     unsigned char *entry = st_pointer((uint32_t)svc_15(object_header, arrange_object));

@@ -11,8 +11,12 @@ extern "C" {
 
 /* The enums are shared with the C17 implementation. */
 // NOLINTBEGIN(cppcoreguidelines-use-enum-class)
+/* script_save_new expects a new file; script_save_backup expects the "FILE EXISTS!" alert and confirms it. */
 enum script_operation { script_startup, script_menu, script_load, script_save_new, script_save_backup };
+/* script_select: done once the item is selected; script_disabled: the item must be disabled and the menu
+   closes without a selection; script_finish: also wait until the menu handler returns to the main page. */
 enum script_click_mode { script_select, script_disabled, script_finish };
+/* What the script worker must do next; script_ready = the operation is done. */
 enum script_action {
     script_move_item, script_click_item, script_press_exit, script_release_exit,
     script_confirm_backup, script_ready, script_failed

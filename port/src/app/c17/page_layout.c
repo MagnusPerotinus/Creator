@@ -2,7 +2,8 @@
    children then refer to data relative to the selected group. */
 #include "page_focus.h"
 
-/* 0x101506 prepare_field_page_item */
+/* 0x101506 prepare_field_page_item
+   Makes a group current: moves its target subtree onto the source object and sets the data offset. */
 void prepare_field_page_item(short field_index)
 {
     unsigned char *field = page_descriptor(field_index);
@@ -43,6 +44,7 @@ static short group_hit(short index, void *tree, unsigned char *field, short mous
     prepare_field_page_item(index);
     short target = descriptor_word(field, group_target);
     object_unhide(target, tree);
+    /* objc_find skips hidden subtrees, so the group is shown just for the search. */
     short item = objc_find(tree, 0, gem_depth, (short)(mouse_x + 1), mouse_y);
     object_hide(target, tree);
     return item;
@@ -66,7 +68,9 @@ static void cell_at_mouse(struct page_cursor *cursor, const void *field, short m
     }
 }
 
-/* 0x101F82 find_page_field_at_mouse */
+/* 0x101F82 find_page_field_at_mouse
+   Returns 0 and fills the cursor words when the mouse is on an editable cell, otherwise the GEM
+   object number under the mouse, or -1 for the background. */
 short find_page_field_at_mouse(short field_count, short mouse_x, short mouse_y, void *tree, void *fields,
                                long object_out, long index_out, long x_out, long y_out, long width_out,
                                long height_out, long offset_out)

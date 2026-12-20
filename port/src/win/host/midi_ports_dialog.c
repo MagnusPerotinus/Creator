@@ -1,4 +1,4 @@
-/* Desk > MIDI Ports...: the port's dialog for the Windows MIDI devices of the ports A-F.
+/* Desk > MIDI Ports...: the port's dialog that assigns Windows MIDI devices to the ports A-F.
 
    On the ST the ports were fixed sockets (A = the ST's own MIDI port, B-F = C-Lab's Export / Unitor
    interfaces). Here each port can send to one Windows output device and receive from one input device. The
@@ -201,7 +201,7 @@ void fill_combo(HWND dialog, bool input, int port)
     const int current = midi_port_device(input, port);
     WPARAM selected = 0;
     if (current >= 0) {
-        selected = static_cast<WPARAM>(current) + 1;
+        selected = static_cast<WPARAM>(current) + 1;   /* item 0 is "(none)" */
     } else if (const std::string item = midi_port_item(input, port); item != "-") {
         const bool is_number = item.find_first_not_of("0123456789") == std::string::npos;
         add_entry(combo, (is_number ? "device " + item : item) + std::string(missing_suffix), kept_data);

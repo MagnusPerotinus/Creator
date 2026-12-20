@@ -6,29 +6,31 @@
 #include "event_fields.h"
 
 enum {
-    quarter = 192,
-    adaptive_limit = 127,
+    quarter = 192,              /* ticks per quarter note */
+    adaptive_limit = 127,       /* adaptive quantize falls back to plain above this grid */
+    /* Quantize operations (st_operation_word); above humanize they are note length operations. */
     adaptive = 1,
     partial = 2,
     include_releases = 3,
     keep_filter = 5,
     humanize = 9,
-    preview_center = 0x300,
+    preview_center = 0x300,     /* st_preview_value_word without swing */
     swing_mask = 0x70,
-    random_max = 0x7fff,
+    random_max = 0x7fff,        /* XBIOS Random() is reduced to 15 bits */
     percent = 100,
-    first_bar = 7680,
-    snap_distance = 36,
+    first_bar = 7680,           /* song position of bar 1 (0x1E00) */
+    snap_distance = 36,         /* events this close before bar 1 are moved onto it */
+    /* Track parameter 4 (quantize): 10 is straight, values above 10 are groove page + 11. */
     straight = 10,
-    reset_grid = 99,
+    reset_grid = 99,            /* quantize_current_track argument: reset to straight, no groove */
     first_unscaled = 8,
-    groove_field = 8,
+    groove_field = 8,           /* track parameter holding the groove setting */
     menu_delay = 1000,
-    groove_dialog = 26,
-    apply_button = 15,
+    groove_dialog = 26,         /* resource tree of the groove dialog */
+    apply_button = 15,          /* its exit button that applies the groove */
     normal_fields = 8,
     extended_fields = 10,
-    extended_keys = 10,
+    extended_keys = 10,         /* Alternate + left Shift opens the dialog with two extra fields */
     refresh_tracks = 5
 };
 
@@ -39,6 +41,8 @@ static long clamp_offset(long value, long limit)
     return value < -limit ? -limit : value;
 }
 
+/* Moves one event to the grid (with partial capture/residual); returns the carry for the next
+   event, which adaptive and partial modes accumulate from the moves. */
 static long quantize_attack(short mode, short operation, long ticks, long half, long carry)
 {
     if (mode)
@@ -101,7 +105,9 @@ static void quantize_list(short object, short mode, short ticks, short operation
     graf_mouse(0, NULL);
 }
 
-/* 0x10AA40 quantize_events */
+/* 0x10AA40 quantize_events
+   Grids above a quarter are halved for operations below 8. An empty object during recording
+   or external sync quantizes object 1 instead. */
 void quantize_events(short object, short mode, short ticks, short operation)
 {
     if (ticks > quarter && operation < first_unscaled)
@@ -165,7 +171,9 @@ void apply_list_track_quantize(short quantize_setting, void *row)
     st_put_word(st_list_active_word, 0);
 }
 
-/* 0x115B16 update_playback_quantize */
+/* 0x115B16 update_playback_quantize
+   When the external song position jumps back, object 1 (the record buffer) is reset to straight
+   quantize and its groove re-applied. */
 void update_playback_quantize(void)
 {
     st_put_word(st_playback_units_word, st_word(st_preview_value_word) / quarter);

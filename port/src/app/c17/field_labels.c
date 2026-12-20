@@ -34,7 +34,7 @@ void collapse_matching_channel_bits(short channel_mask, short byte_offset, short
 /* 0x12C6E0 select_screen_font */
 short select_screen_font(short tall)
 {
-    enum { glyph_pointer = 0x4c, normal_height = 16, small_height = 8 };
+    enum { glyph_pointer = 0x4c, normal_height = 16, small_height = 8 }; /* 0x4C: GEM font header dat_table */
     unsigned char *font = st_cell_pointer(tall ? st_font_tall_ptr : st_font_small_ptr);
     st_put_word(st_cell_height_word, tall ? normal_height : small_height);
     st_put_long(st_glyph_data_long, (long)be_read32(font + glyph_pointer));

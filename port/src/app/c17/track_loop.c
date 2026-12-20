@@ -8,16 +8,18 @@
 enum {
     first_bar = 0x1e00,
     last_position = 0xffff0,
-    loop_field = 18,
-    unit_field = 30,
-    loop_status = 0x40,
-    filter_count = 9,
+    loop_field = 18,            /* track header word: loop length in units, -1 fractional */
+    unit_field = 30,            /* song header word: index into the loop tick table */
+    loop_status = 0x40,         /* status of the loop marker event (note 0) */
+    filter_count = 9,           /* editor filter words saved and restored */
     relocate_once = 0x100,
-    short_scan = 100,
+    short_scan = 100,           /* records searched for a marker when the header shows no loop */
     full_scan = 32000
 };
 
-/* 0x1261BE save_restore_filter_flags */
+/* 0x1261BE save_restore_filter_flags
+   save == 1 stores the editor filters and sets them all to value; any other
+   save restores them. */
 void save_restore_filter_flags(short save, short value)
 {
     unsigned char *active = atari_mem + st_editor_filters_word;
@@ -77,7 +79,9 @@ void recompute_track_loop_parameter(short object)
     object_edit_phase(2, 0, object);
 }
 
-/* 0x109AC4 set_loop_length */
+/* 0x109AC4 set_loop_length
+   Move the loop marker to length units after bar 1, inserting one if needed;
+   length 0 marks it deleted. Returns 0 when a marker was written. */
 short set_loop_length(short length)
 {
     uint32_t first = st_cursor_value();

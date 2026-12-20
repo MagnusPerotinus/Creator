@@ -1,3 +1,6 @@
+/* Function types for the code pointers Creator keeps in ST memory: the page and
+   field hooks (hook_138170.. in globals.h), the arrange row callback, and the
+   loader's svc 0x33 entries (see loader_entries.hpp). The cells hold be<T *>. */
 #pragma once
 
 /* Pure C passes these arguments in registers before using the stack. Each

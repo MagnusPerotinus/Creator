@@ -14,18 +14,20 @@ enum {
     last_division_digit = 10,
     last_tick_digit = 13,
     duration_end = 16,
+    /* Delays outside these limits show the overflow texts; inside the fine limits they get
+       one more decimal place. */
     positive_limit = 99999,
     negative_limit = -9999,
     fine_limit = 1000,
     negative_fine_limit = -100,
     integer_limit = 10000,
     delay_multiplier = 31250,
-    invalid_delay = 999999,
+    invalid_delay = 999999,     /* shown (as the positive overflow text) when the tempo is 0 */
     max_grid_ticks = 384,
     grid_choices = 10,
     whole_thousand = 1000,
-    sign_threshold = 0x3fffffff,
-    rounding_bias = 20,
+    sign_threshold = 0x3fffffff, /* timecode values above this are negative positions */
+    rounding_bias = 20,         /* half of the 40 subframe units the position display rounds to */
     sync_blank_left = 96,
     subframe_left = 90,
     rate_left = 72,

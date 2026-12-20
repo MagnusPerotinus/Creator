@@ -83,7 +83,11 @@ static short finish_object(short phase)
     return restore_mouse_shape(result);
 }
 
-/* 0x10B44C object_edit_phase */
+/* 0x10B44C object_edit_phase
+   Phase 1 (low byte) saves the cursor, events pointer and filters and sets the
+   cursor on the object's first event; it returns non-zero when the object is
+   empty (unless allow_empty is set). Any other phase restores the saved state,
+   and phase 2 (return_to_editor) puts the editor back on its old tick. */
 short object_edit_phase(short phase, short filter, short object)
 {
     if ((phase & UINT8_MAX) != begin_edit)

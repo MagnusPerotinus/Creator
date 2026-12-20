@@ -3,6 +3,11 @@
    without replacing those settings. */
 #include "song_files.h"
 
+/* settings_dialog is the resource tree of the Load Settings dialog with its eleven switches; dialog_choice is
+   its load button and accept_default (-99) the result when the field page ended with Return. The other
+   values are byte offsets and counts in a .SON file and in the settings object (object 7): the song header
+   from header_start, then at version_offset past the data start the settings version (0 = none, 1 = old,
+   short tables, else full). */
 enum {
     settings_offset = 0x2650, compare_size = 0x160, name_size = 128,
     settings_dialog = 22, dialog_choice = 12, accept_default = -99,
@@ -31,6 +36,8 @@ void read_file_skip_bytes(char skip, short gap, short count, short offset)
     }
 }
 
+/* Read the settings object's parts from the file in order. Each region: dialog switch that skips it, bytes
+   to pass over first, byte count, offset in the settings object. */
 static void load_regions(const char *skip, int version)
 {
     struct region { short option, gap, count, offset; };

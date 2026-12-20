@@ -2,6 +2,10 @@
    starts with a marker, its index and a copy of the object header. */
 #include "song_files.h"
 
+/* Each track in a pattern file starts with an event at position 0xFFFFE (status 0, data 1 0x45, data 2 =
+   track index), an extension record, then eight records (48 bytes) holding the 44-byte object header.
+   track_number_offset/after_number are character positions in the "track occupied" alert text;
+   extract_end is the result of finish_embedded_track_extraction when no track follows. */
 enum {
     embedded_marker = 0x45, embedded_tick = 0xffffe, header_records = 8,
     edit_pattern = 0x101, track_number_offset = 15, after_number = 21,
@@ -9,6 +13,8 @@ enum {
 };
 
 /* 0x10B99E rebuild_object_for_pattern_save */
+/* Append track `object` as an embedded track (marker, header copy, events) to the list written out by
+   write_pattern. Returns 1 when added, 0 when object_edit_phase skips it, -1 when editing is not allowed. */
 short rebuild_object_for_pattern_save(short object, short index)
 {
     if (check_edit_allowed())
@@ -48,6 +54,7 @@ void load_pattern_command(void)
     svc_28(file_pattern_object);
 }
 
+/* An extraction result below extract_end is minus the object that could not take the track. */
 static void warn_occupied(short result)
 {
     if (result < 1 - file_object_limit)

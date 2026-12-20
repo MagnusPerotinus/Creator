@@ -6,8 +6,8 @@ enum {
     bar_divider = 2,
     row_inset = 2,
     header_refresh = 6,
-    line_solid = 1,
-    line_custom = 7,
+    line_solid = 1,          /* vsl_type SOLID */
+    line_custom = 7,         /* vsl_type USERLINE */
     label_height = 8,
     mono_label_height = 14,
     divider_extension = 14

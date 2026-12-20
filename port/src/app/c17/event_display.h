@@ -14,17 +14,18 @@ enum {
     duration_x = 256,
     label_x = 257,
     label_width = 13,
-    duration_column = 5,
-    special_status = 0x70,
-    key_pressure = 0xa0,
+    duration_column = 5,     /* event column index of the length field */
+    special_status = 0x70,   /* Creator pseudo events (status 0x70-0x7F, not MIDI) */
+    key_pressure = 0xa0,     /* MIDI status bytes, channel bits clear */
     controller_change = 0xb0,
     program_change = 0xc0,
     channel_pressure = 0xd0,
     system_status = 0xf0,
+    /* Format codes for draw_parameter_field */
     decimal_format = 3,
     alternate_format = 0x1c,
     graphic_format = 0x28,
-    pitch_format = 0x1e5
+    pitch_format = 0x1e5     /* note name; drum map names in drum mode */
 };
 
 static inline short note_format(int status)

@@ -2,6 +2,10 @@
    for multiple tracks. Patch each track length after its last event. */
 #include "song_files.h"
 
+/* The meta_* values are the leading bytes of SMF meta events (FF, type, length) written as one long or
+   24-bit value; meta_lyric and meta_text get the length added. creator_meta with tempo_code, text_code
+   and lyric_code are Creator's own pseudo events. The song stores BPM * 10000; divided by 1000 that is
+   BPM * 10, and 600000000 / (BPM * 10) is the SMF tempo in microseconds per quarter. */
 enum {
     conductor_bytes = 19, header_bytes = 6, normal_rate = 192, double_rate = 384,
     tempo_factor = 600000000, tempo_units = 10000, tempo_divisor = 1000,
@@ -61,7 +65,8 @@ void save_midi_file(void)
     show_arrow_mouse();
 }
 
-/* 0x12E000 write_midi_file_events */
+/* 0x12E000 write_midi_file_events
+   Counts the data bytes in the extension records after the cursor (the length of a SysEx). */
 void write_midi_file_events(void *result)
 {
     uint32_t cursor = st_cursor_value();
@@ -72,6 +77,7 @@ void write_midi_file_events(void *result)
     be_write32(result, count);
 }
 
+/* Track 0 of a format 1 file: time signature and tempo from the song header. */
 static void write_conductor(void)
 {
     write_file_bytes(4, atari_mem + st_midi_track_text);

@@ -1,6 +1,11 @@
 /* Header, object names and the initial tracks of an empty song. */
 #include "song_panel.h"
 
+/* name_start, name_stride: song offsets (svc_14) of the 9-byte names: index 0 gets the
+   st_original_text name, 1..16 the empty track name. name_offset: object header offset of a
+   track name. tempo_bpm, record_setting, left_bank, right_bank: song header offsets. The left and
+   right banks hold the locator pairs: a current position, then eight more at 4-byte steps, each
+   pair locator_interval (0xC00 ticks = four 4/4 bars at 192 per quarter) after the previous. */
 enum {
     name_start = 100, name_stride = 9, named_tracks = 12, name_offset = 0x16,
     tempo_bpm = 6, initial_tempo = 120, record_setting = 0x32b,
@@ -39,6 +44,7 @@ void init_song_header(void)
     }
 }
 
+/* Creates the 16 tracks of pattern 0 and names the first twelve from the resource text. */
 static void create_tracks(void)
 {
     for (short track = 0; track < tracks_per_pattern; ++track) {
@@ -67,7 +73,7 @@ void new_song(void)
     short track = st_word(st_selected_track_word);
     set_decoded(st_active_track_ptr, track);
     set_decoded(st_selected_object_ptr, object_number(track, pattern));
-    svc_13(initial_tempo * tempo_scale);
+    svc_13(initial_tempo * tempo_scale); /* 120.00 BPM in hundredths */
     driver_command(1);
     add_new_pattern();
     copy_object_header(0, 1);

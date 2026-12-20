@@ -3,6 +3,9 @@
 #include "song_panel.h"
 #include "menu_items.h"
 
+/* Values passed to song_header_get/set are song header offsets; loader_settings .. extra_offset
+   (0x1258 and up) are offsets in the settings object; *_word values index loader tables. The channel_* tables hold 16 per-channel bytes. click_high_byte keeps the high
+   byte of the click velocity word. The default_* values are filled into songs that lack them. */
 enum {
     option_flags = 0x32b, capture_offset = 0x32d, residual_offset = 0x32e, rate_offset = 0x32f,
     channel_defaults = 0x330, channel_limit = 0x340, channel_note = 0x350, channel_level = 0x360,
@@ -82,7 +85,8 @@ static unsigned char pack_view(void)
     return (unsigned char)flags;
 }
 
-/* 0x120590 store_song_settings */
+/* 0x120590 store_song_settings
+   Copies the current loader and display settings into the song header and the settings object. */
 void store_song_settings(void)
 {
     song_header_set(option_flags, pack_options());
@@ -135,6 +139,7 @@ void set_remote_note_limit(void)
 static void apply_click_and_remote(void)
 {
     unsigned output = (unsigned)song_header_get(click_output);
+    /* A negative (sign-extended) output byte keeps only its channel bits. */
     set_decoded(st_click_port_ptr, (int)(output & ((output & sign_bit) ? channel_mask : low_byte)));
     header_value_to_word(click_note, st_cell_pointer(st_click_port_ptr) + 2);
     header_value_to_word(click_velocity, st_cell_pointer(st_click_port_ptr) + 4);
@@ -171,6 +176,7 @@ static void apply_options(void)
     if (st_word(st_selected_track_word) > st_word(st_last_row_word))
         st_put_word(st_selected_track_word, st_word(st_last_row_word));
 
+    /* Dongle check: the loader's first long (svc_0E block) is adjusted by 12 minus the answer. */
     short result = dongle_low_byte(st_word(st_initial_pattern_word), pattern_check, 0);
     short adjustment = (short)(base_adjustment - result);
     unsigned char *loader = st_pointer(svc_0E());
@@ -234,7 +240,8 @@ static void apply_view(void)
     set_menu_check(st_word(st_signature_changes_word), signature_menu);
 }
 
-/* 0x1207BE apply_song_settings */
+/* 0x1207BE apply_song_settings
+   The reverse of store_song_settings: loads the song's settings into the loader, menus and display. */
 short apply_song_settings(void)
 {
     apply_options();

@@ -61,6 +61,9 @@ void *find_event_at_position(long tick, void *first)
     return event;
 }
 
+/* True when an event belongs to a list row: same status, same channel unless all channels are listed or
+   it is SysEx, and except for program, pressure and bend the same selector byte (0 matches any
+   with wildcard). Note offs (note on with velocity 0) never match. */
 static bool matches_row(const unsigned char *event, const unsigned char *row, bool wildcard)
 {
     int status = event[1] & status_mask;
@@ -76,6 +79,8 @@ static bool matches_row(const unsigned char *event, const unsigned char *row, bo
     return status != note_on || (event[4] >> 1) != 0;
 }
 
+/* The value shown for an event: byte 0 for program and pressure, else bits 7-1 of byte 4; pseudo
+   event 1 adds bit 3 of the channel byte as bit 7 and halves the result. */
 static int row_value(const unsigned char *event, const unsigned char *row)
 {
     int status = event[1] & status_mask;
@@ -210,7 +215,10 @@ void update_event_list_bounds(void)
     st_put_word(st_list_bottom_word, top + st_word(st_list_height_word));
 }
 
-/* 0x103674 snap_position_to_grid */
+/* 0x103674 snap_position_to_grid
+   Rounds the big-endian position at address down (or with nearest, to the nearest) bar start of the
+   signature in force there. Mode 1: the value counts from the first bar; mode -1: it is shifted by
+   offset. Returns non-zero when the value changed. */
 short snap_position_to_grid(long address, short nearest, short mode, long offset)
 {
     unsigned char *field = st_pointer((uint32_t)address);

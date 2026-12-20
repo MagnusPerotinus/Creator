@@ -1,9 +1,13 @@
 /* Main-page grid, locator and winding buttons. */
 #include "main_buttons.h"
 
+/* The wind_* values are Unitor commands (unitor.c transport_command): 6 and 7 wind (named next and
+   previous there), 8 query, 12 start. The waits are wait_timer_passed counts. */
 enum { wait_for_stop = 25, wind_delay = 60, wind_back = 6, wind_forward = 7,
        wind_prepare = 8, wind_resume = 12 };
 
+/* Moves a tick to a bar start through snap_position_to_grid, which works on a big-endian long. With
+   nearest it rounds to the nearest bar and the tick counts from the first bar (mode 1). */
 static bool snap(long *tick, short nearest)
 {
     unsigned char position_bytes[4];
@@ -13,6 +17,8 @@ static bool snap(long *tick, short nearest)
     return result != 0;
 }
 
+/* A left click locates to the locator; a right click sets it to the song position, rounded to the
+   nearest bar unless a modifier key is held. */
 static void locator_click(bool right)
 {
     short offset = right ? header_setting : locator_setting;
@@ -28,6 +34,7 @@ static void locator_click(bool right)
     redraw_locators_and_apply_transport();
 }
 
+/* Winds through the Unitor while the button is held, stopping and resuming playback around it. */
 static void wind_unitor(bool forward)
 {
     bool running = decoded(st_run_ptr) != 0;
@@ -43,6 +50,9 @@ static void wind_unitor(bool forward)
     send_unitor_command(running ? wind_resume : 0);
 }
 
+/* Grid, locator and winding buttons. Go to grid moves back to the start of the bar, or to the first bar
+   when already there or while running. Rewind and forward move half a bar back or a bar forward and
+   then to the bar start; with a Unitor and a mouse button they wind through the Unitor instead. */
 void main_position_click(short button)
 {
     if (button == locate_left || button == locate_right) {

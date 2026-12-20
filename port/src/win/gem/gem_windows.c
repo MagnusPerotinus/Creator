@@ -90,8 +90,8 @@ constexpr int title_gap_after = 1;                /* and after it */
 constexpr int desk_top = 19;
 constexpr int screen_width = 640;
 constexpr int screen_height = 400;
-constexpr std::size_t max_windows = 8;
-constexpr std::size_t max_rectangles = 64;
+constexpr std::size_t max_windows = 8;            /* handle 0 (the desktop) and windows 1-7 */
+constexpr std::size_t max_rectangles = 64;        /* longest rectangle list kept */
 constexpr int slider_range = 1000;                /* GEM uses thousandths of the available space. */
 constexpr int smallest_thumb = 16;
 constexpr short smallest_window = 80;
@@ -104,10 +104,10 @@ constexpr short mode_xor = 3;
 constexpr short interior_hollow = 0;
 constexpr short interior_solid = 1;
 constexpr short interior_pattern = 2;
-constexpr short pattern_light = 1;
+constexpr short pattern_light = 1;                /* dither styles (vsf_style with interior 2) */
 constexpr short pattern_desktop = 4;
-constexpr short line_user = 7;
-constexpr short dotted_line = 0x5555;
+constexpr short line_user = 7;                    /* vsl_type: the vsl_udsty pattern */
+constexpr short dotted_line = 0x5555;             /* every other pixel */
 constexpr int black = 1;
 constexpr int white = 0;
 constexpr int system_font = 2;
@@ -337,6 +337,7 @@ void gadget_if_there(const Rect &rect, std::string_view symbol)
     }
 }
 
+/* draws a window's border and gadgets (not its work area); the gadget symbols are characters of the system font */
 void draw_frame(int handle)
 {
     constexpr int title_margin = 4;
@@ -355,7 +356,7 @@ void draw_frame(int handle)
         box(Rect{gap_left, parts.title.top + 1, gap_right - gap_left, parts.title.height - 2}, interior_hollow, 0, white);
         label(text_x, parts.title.top + (parts.title.height - char_height + 1) / 2, win.name);
     }
-    gadget_if_there(parts.closer, "\x05");
+    gadget_if_there(parts.closer, "\x05");        /* 1-4 arrows up, down, right, left; 5 closer, 6 sizer, 7 fuller */
     gadget_if_there(parts.fuller, "\x07");
     if (parts.info.width != 0) {
         gadget(parts.info);
@@ -463,6 +464,7 @@ void subtract(std::vector<Rect> &list, const Rect &cut)
     list = out;
 }
 
+/* the rectangle list of a window: its work area on the desktop minus every window above it in the stack */
 void build_rectangles(int handle)
 {
     WindowsState &windows = state();
@@ -491,6 +493,7 @@ Rect next_rectangle()
 
 /* ---- graf ---- */
 
+/* the dotted rubber-band frame of graf_dragbox/graf_rubberbox; XOR, so drawing it twice removes it */
 void xor_frame(const Rect &rect)
 {
     constexpr std::size_t point_words = 10;
@@ -543,6 +546,7 @@ void move_frame(Rect &from, const Rect &target)
 
 }  // namespace
 
+/* type 0 (WC_BORDER): work area -> whole window; type 1 (WC_WORK): whole window -> work area */
 short wind_calc(short type, short kind, short x_position, short y_position, short width, short height,
                 be<short> *result_x, be<short> *result_y, be<short> *result_width, be<short> *result_height)
 {
@@ -615,7 +619,7 @@ short wind_delete(short handle)
 
 short wind_update(short mode)
 {
-    constexpr short end_mouse_control = 2;
+    constexpr short end_mouse_control = 2;        /* END_MCTRL; the other modes change nothing here */
     if (mode == end_mouse_control) {
         script_page_unlocked();
     }
@@ -826,6 +830,7 @@ short graf_mouse(short number, void * /*form*/)
 /* a click on the frame of the top window: the message for the part hit */
 void frame_click(int handle, const Window &win, const Parts &parts, int x_position, int y_position)
 {
+    /* a click on a track jumps there: WM_VSLID/HSLID with the position in thousandths (1-1000) */
     const auto slider_position = [](int offset, int length) {
         return static_cast<short>(std::clamp(offset * slider_range / std::max(length, 1), 1, slider_range));
     };

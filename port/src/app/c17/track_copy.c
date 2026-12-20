@@ -13,24 +13,24 @@ enum {
     last_name_byte = 7,
     header_size = 44,
     ghost_field = 20,
-    current_object = 0x24,
-    renew_key = 0x72,
-    renew_request = 0x500,
+    current_object = 0x24,      /* song header word: the selected object */
+    renew_key = 0x72,           /* svc_0C code that recounts where the song's events end */
+    renew_request = 0x500,      /* st_request_ptr value; the play routine clears it when done */
     request_timeout = 200000,
-    editing = 0x100,
+    editing = 0x100,            /* st_relocate_ptr values during and after an edit */
     edit_finished = 0xb00,
-    buffer_request = 0x8000,
-    minimum_free = 400,
+    buffer_request = 0x8000,    /* st_buffer_request_ptr: reset the record buffer */
+    minimum_free = 400,         /* free bytes needed above the events, per operation */
     empty_copy_reserve = 601,
     undo_reserve = 800,
     merge_reserve = 4000,
-    large_segment = 20000,
-    normalize_first = 1,
+    large_segment = 20000,      /* segment size in bytes that asks before committing */
+    normalize_first = 1,        /* merge_tracks options */
     remove_source = 0x80,
-    swap_button = 2,
+    swap_button = 2,            /* buttons of the "destination occupied" alert */
     merge_button = 3,
     tracks_per_pattern = 16,
-    first_row = 0x40
+    first_row = 0x40            /* added to a row, redraw_track_list_rows reselects it even if unchanged */
 };
 
 static unsigned char *object_at(short object, short offset)
@@ -73,7 +73,9 @@ void renew_song_and_wait_for_header(short action, short argument)
     request_header();
 }
 
-/* 0x1159DC refresh_record_header */
+/* 0x1159DC refresh_record_header
+   Renew the song with bit 0 of the active track's velocity and loop fields
+   cleared, then restore both fields. */
 void refresh_record_header(void)
 {
     enum { velocity_field = 6, loop_field = 18 };
@@ -105,6 +107,8 @@ static void finish_move(void)
     set_decoded(st_relocate_ptr, edit_finished);
 }
 
+/* The destination already holds events: refuse a ghost track, otherwise ask
+   whether to merge into it or swap the two directory entries. */
 static short occupied_destination(short source, short destination)
 {
     if (track_parameter_get(ghost_field, destination)) {
@@ -253,7 +257,9 @@ short merge_tracks(short source, short destination, short options)
     return 1;
 }
 
-/* 0x10880C merge_tracks_command */
+/* 0x10880C merge_tracks_command
+   Merge all tracks of the selected bank of sixteen, from the bottom up, into
+   the first track that holds data. */
 void merge_tracks_command(short confirm)
 {
     if (check_edit_allowed() || (confirm && alert_from_text(1, atari_mem + st_confirm_merge_byte) != 1))
@@ -292,6 +298,7 @@ void for_events_in_range(long start, long end)
     }
 }
 
+/* Replace mode: delete the record buffer's events in the range the copies will cover. */
 static void clear_target_range(long target, short copies, long duration)
 {
     uint32_t saved = st_cursor_value();
@@ -327,6 +334,7 @@ static bool append_segment(long start, long end, long shift)
     return true;
 }
 
+/* Move the record buffer into the destination; its previous contents become the undo track. */
 static void commit_segment(short destination)
 {
     if (svc_0B(destination))

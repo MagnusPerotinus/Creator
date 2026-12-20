@@ -42,11 +42,11 @@ void interrupt_unlock();
 namespace {
 
 constexpr std::size_t midi_ports = 6;
-constexpr std::size_t sysex_max = 0x10000;
-constexpr long input_queue_size = 4096;
-constexpr std::size_t sysex_buffer_count = 4;
+constexpr std::size_t sysex_max = 0x10000;        /* bytes of an outgoing SysEx beyond 64 KB are dropped */
+constexpr long input_queue_size = 4096;           /* received bytes waiting for the input thread */
+constexpr std::size_t sysex_buffer_count = 4;     /* winmm SysEx input buffers per port */
 constexpr std::size_t sysex_buffer_size = 1024;
-constexpr int sysex_wait_ms = 2000;
+constexpr int sysex_wait_ms = 2000;               /* longest wait for winmm to finish sending a SysEx */
 
 /* MIDI bytes */
 constexpr unsigned char first_status = 0x80;
@@ -257,6 +257,7 @@ void send_short(int port, std::span<const unsigned char> bytes)
     midiOutShortMsg(out.device, message);
 }
 
+/* sends the collected SysEx (with its F7) and waits until winmm is done with the buffer */
 void send_sysex(int port)
 {
     OutputPort &out = midi().outputs.at(static_cast<std::size_t>(port));
@@ -281,6 +282,7 @@ void send_sysex(int port)
     midiOutUnprepareHeader(out.device, &header, sizeof header);
 }
 
+/* data bytes that follow a status byte: 2 for 8x-Bx, Ex and F2; 1 for Cx, Dx, F1 and F3; else 0 */
 int data_bytes(unsigned char status)
 {
     if (status < first_program || (status >= first_bend && status < sysex_start) || status == song_position) {
@@ -359,6 +361,8 @@ void data_out(int port, OutputPort &out, unsigned char byte)
 
 /* ---- input ---- */
 
+/* one received byte into the ring buffer (winmm callback or tests); an F7 on ports A-C also wakes
+   midi_wait_for_reply */
 void queue_byte(int port, unsigned char byte)
 {
     MidiState &state = midi();
@@ -374,6 +378,7 @@ void queue_byte(int port, unsigned char byte)
         SetEvent(state.reply_event);
 }
 
+/* winmm input callback (winmm's thread): short messages and SysEx buffers cut back into bytes for the queue */
 void CALLBACK input_callback(HMIDIIN device, UINT message, DWORD_PTR instance, DWORD_PTR first, DWORD_PTR /*second*/)
 {
     MidiState &state = midi();
@@ -400,6 +405,7 @@ void CALLBACK input_callback(HMIDIIN device, UINT message, DWORD_PTR instance, D
     }
 }
 
+/* hands every queued byte to the loader's input routine, one at a time under the interrupt lock */
 void deliver_queued()
 {
     MidiState &state = midi();

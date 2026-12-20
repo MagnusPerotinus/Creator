@@ -5,17 +5,17 @@
 #include "transform_rule.h"
 
 enum {
-    signature_track = 15,
-    signature_note = 55,
-    last_tick = 0xffff0,
-    numerator_offset = 28,
-    unit_offset = 30,
-    special_filter = 8,
+    signature_track = 15,    /* object number of the signature list */
+    signature_note = 55,     /* data 1 of a signature event */
+    last_tick = 0xffff0,     /* a search from the list end starts here instead */
+    numerator_offset = 28,   /* song header: default signature numerator */
+    unit_offset = 30,        /* song header: default signature unit (index into st_loop_ticks_word) */
+    special_filter = 8,      /* st_editor_filters_word entry for statuses below 0x80 */
     unit_byte = record_size - 1,
     status_shift = 4,
     extension_columns = 6,
-    increment = 8,
-    repeat_mask = 3,
+    increment = 8,           /* modifier bit (Alternate): count the value up from row to row */
+    repeat_mask = 3,         /* modifier bits (either Shift): fill all matching events, not just the next */
     output_filter_dialog = 7,
     output_filter_fields = 8,
     output_screen = 4
@@ -81,6 +81,8 @@ void position_to_bar(long tick)
     st_put_long(st_within_bar_long, elapsed - pc_lmul(length, bar));
 }
 
+/* Whether the decoded event passes the editor's channel and status filters. Note offs (also note on with
+   velocity 0) use the 0x80 entry of st_editor_filters_word. */
 static bool visible_event(void)
 {
     int status = decoded(st_status_ptr);
@@ -150,6 +152,9 @@ short previous_filtered_event(void)
 }
 
 /* 0x106FEA scan_matching_event_column */
+/* Copy the value in the cursor's extension column into the same extension line of the following events
+   with the same status group and data 1. The pass starts at the cursor's own event, so without Shift
+   (two writes) only the next match changes. */
 void scan_matching_event_column(short modifiers)
 {
     short column = st_word(st_event_column_word);
@@ -204,6 +209,7 @@ long edit_output_filter(void)
     unsigned char *header = st_pointer((uint32_t)svc_15(0, object));
     run_dialog_default(output_filter_dialog, 0, 0, atari_mem + st_output_fields_words, header, output_filter_fields);
     unsigned char *flags = st_pointer((uint32_t)svc_15(1, object));
+    /* Header byte 1: bit 0 follows bit 1 as the dialog left it; bit 1 is returned. */
     *flags = (unsigned char)((*flags & ~1) | ((*flags & 2) >> 1));
     return *flags & 2;
 }

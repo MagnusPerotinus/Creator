@@ -5,15 +5,18 @@
 
 enum {
     max_fields = 1024,
+    /* Hook results that ask run_field_page to repaint: the whole dialog, only the fields, or
+       the fields with the dialog marked active again. */
     repaint_dialog = -100,
     repaint_fields = -101,
     initialize_fields = -102,
-    exit_flag = 4,
-    first_frame = 11,
-    flush_input = 8,
-    draw_button = 200
+    exit_flag = 4,          /* GEM ob_flags EXIT */
+    first_frame = 11,       /* frame action: mark the focus frame as not shown, draw nothing */
+    flush_input = 8,        /* st_field_input_word: drain the MIDI input buffer */
+    draw_button = 200       /* draw_parameter_field format: draw the exit button selected */
 };
 
+/* Page callbacks: enable word, installed hook address, copy saved for a nested page. */
 static const struct {
     enum st_cell enabled, active, saved;
 } hooks[] = {
@@ -55,7 +58,8 @@ static void save_hooks(void)
     }
 }
 
-/* 0x1007F8 restore_page_state */
+/* 0x1007F8 restore_page_state
+   Reinstalls the page saved by open_page after a nested dialog, with its hooks and focus frame. */
 void restore_page_state(void)
 {
     st_put_long(st_page_tree_ptr, st_long(st_saved_page_tree_ptr));
@@ -153,6 +157,7 @@ static short call_update(enum st_cell slot)
     return update();
 }
 
+/* Returns nonzero to end or repaint the page: an exit object, Return, or a hook's result. */
 static short handle_input(struct field_page *page, bool click)
 {
     short result = (click ? field_page_click : field_page_key)(
@@ -163,6 +168,8 @@ static short handle_input(struct field_page *page, bool click)
             return call_update(st_page_key_hook);
         return result == key_accept || result == key_shift_accept ? result : 0;
     }
+    /* Edits (0), dialog-editor results and EXIT objects go straight back; other objects
+       and the background (-1) go to the page's click hook. */
     if (result != -1 && (result <= 0 || object_flags_test(result, exit_flag, page->tree)))
         return result;
     if (!st_word(st_page_click_word))
@@ -192,7 +199,8 @@ static short repaint(struct field_page *page, short command)
     return end_input_driver_interval();
 }
 
-/* 0x101916 run_field_page */
+/* 0x101916 run_field_page
+   Runs a field page until a handler or hook returns nonzero; returns the exit object (or key result). */
 short run_field_page(short initial_index, short field_count, void *tree, void *fields, long page_data)
 {
     if (field_count > max_fields)
@@ -214,6 +222,7 @@ short run_field_page(short initial_index, short field_count, void *tree, void *f
                 result = call_update(st_page_update_hook);
             shape = result;
         } else if (mode == flush_input) {
+            /* BIOS device 3 is the MIDI port. */
             while (Bconstat(3))
                 Bconin(3);
         } else {

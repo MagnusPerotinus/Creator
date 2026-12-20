@@ -2,9 +2,9 @@
 #include "event_display.h"
 
 enum {
-    wide_line = 45,
-    minimum_bar = 24,
-    missing_duration = 1000,
+    wide_line = 45,          /* text at least this long also uses the graphic margin left of the row */
+    minimum_bar = 24,        /* shortest note graphic, in ticks */
+    missing_duration = 1000, /* graphic length of a note without a note off */
     extension_columns = 8,
     extension_spacing = 32,
     preview_x = 24,
@@ -13,7 +13,7 @@ enum {
     extension_format = 0x32,
     data_mask = 127,
     channel_mask = 15,
-    arrange_status = 0x30,
+    arrange_status = 0x30,   /* arrange list entry: a pattern into a column */
     arrange_format = 0x47,
     arrange_name_size = 20,
     pattern_chars = 8,
@@ -23,15 +23,17 @@ enum {
     number_x = 114,
     divider_x = 130,
     column_spacing = 18,
-    arrange_blank = 8,
-    point_bytes = 8,
-    mute_status = 0x40,
-    mute_command = 6,
+    arrange_blank = 8,       /* byte offset into the blank line text pointers at st_blank_line_ptr */
+    point_bytes = 8,         /* one v_pline line: two x/y pairs */
+    mute_status = 0x40,      /* marker events; both data bytes 0 is the loop marker */
+    mute_command = 6,        /* marker data 2 for a mute event; channel bit 0 is on/off */
     mute_format = 0x5f,
     mute_x = 152,
+    /* Hardware events (0x60): channel bits 1-3 extend data 1 (* 128) and bit 0 is the low bit of data 2 */
     packed_status = 0x60,
     upper_bits = 14,
     upper_weight = 64,
+    /* Pseudo event numbers: 5-12 show their own value and channel, 60 and 61 are text events */
     first_fader = 5,
     last_fader = 12,
     text_start = 60,
@@ -163,6 +165,7 @@ static short extension_line(short origin, short baseline)
     return 0;
 }
 
+/* An event carries text when the next two records are both continuations. */
 static bool has_text(uint32_t address)
 {
     const unsigned char *event = st_pointer(address);

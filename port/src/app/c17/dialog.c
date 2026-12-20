@@ -3,6 +3,7 @@
 #include "dialog_frame.h"
 #include "page_storage.h"
 
+/* lock_mouse and unlock_mouse are wind_update's BEG_MCTRL and END_MCTRL. */
 enum {
     repeat_delay = 11, repeat_rate = 3, tree_entry_bytes = 4,
     require_full_buffer = 2, screen_bytes = 33000, lock_mouse = 3, unlock_mouse = 2,
@@ -15,6 +16,7 @@ struct dialog_backup {
     unsigned char page[page_state_bytes];
 };
 
+/* A negative dialog number indexes the program's own tree table, a positive one the resource file. */
 static void *dialog_tree(short dialog)
 {
     if (dialog < 0)
@@ -55,6 +57,7 @@ static short finish_page(struct dialog_backup *parent, void *tree)
     return copied;
 }
 
+/* Without fields a plain form_do; with `count` fields Creator's own field page. */
 static short dialog_input(void *tree, short initial, short count, void *fields, void *data)
 {
     if (!count)
@@ -66,7 +69,8 @@ static short dialog_input(void *tree, short initial, short count, void *fields, 
     return result;
 }
 
-/* 0x1005B6 run_dialog_on_screen */
+/* 0x1005B6 run_dialog_on_screen: show the dialog (left/top 0 = centred), run it and restore what
+   was below; returns the exit object, or -99 when a field page ended with Return. */
 short run_dialog_on_screen(short dialog, short item, short initial, void *fields, void *data,
                            short left, short top, short animate, short count)
 {

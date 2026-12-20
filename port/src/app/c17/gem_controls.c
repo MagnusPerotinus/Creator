@@ -3,13 +3,13 @@
 #include "pattern_panel.h"
 
 enum {
-    selected = 1,
-    crossed = 4,
-    hidden = 0x80,
-    width_offset = 20,
+    selected = 1,            /* ob_state SELECTED */
+    crossed = 4,             /* ob_state CROSSED */
+    hidden = 0x80,           /* ob_flags HIDETREE */
+    width_offset = 20,       /* ob_width, ob_height in a 24-byte OBJECT */
     height_offset = 22,
     rect_bytes = 8,
-    full_screen = 10000,
+    full_screen = 10000,     /* added to an item for draw_object_at: clip to the whole screen, not the work area */
     mono_width = 640,
     mono_height = 400,
     replace_mode = 1,

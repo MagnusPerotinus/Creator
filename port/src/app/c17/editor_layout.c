@@ -3,6 +3,10 @@
 #include "services.h"
 #include "editor_input.h"
 
+/* Screen line lengths in bytes: 80 in monochrome, 160 in medium resolution (two planes). The settings
+   object holds eight-byte Hyper Edit list definitions at definitions_offset and their 256-byte row
+   tables at rows_offset. Definition bytes: 1 zoom index, 2 row height, 4 bar width (bits 0-3) and
+   the row flags 0x20/0x40, 5 options (bit 2 list off, bit 3 shared with the score). */
 enum {
     mono_stride = 80,
     color_stride = 160,
@@ -78,7 +82,8 @@ void compute_editor_row_bounds(void)
     st_put_long(st_bottom_left_long, screen_address_of(left, (short)(last - st_word(st_baseline_word))));
 }
 
-/* 0x10E6B0 compute_editor_layout */
+/* 0x10E6B0 compute_editor_layout: place the event list, below it the Hyper Edit list (when on) and
+   the matrix grid, and note their screen addresses for the fast scroll routines. */
 void compute_editor_layout(void)
 {
     /* The scrolling region includes the note bar to the left of the text. */
@@ -124,7 +129,8 @@ void compute_editor_layout(void)
     st_put_long(st_matrix_bottom_long, screen_address_of(grid_left, (short)(bottom - font)));
 }
 
-/* 0x10E5B4 set_event_list_rows */
+/* 0x10E5B4 set_event_list_rows: change the number of list rows (negative with force_layout: the
+   default 8; at most 13 next to Hyper Edit or the score, else 18) and redraw what changed. */
 void set_event_list_rows(short rows, short options)
 {
     bool force = (options & force_layout) != 0;

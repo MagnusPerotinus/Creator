@@ -11,7 +11,7 @@ enum {
     marked_pair = 0xc0,
     late_tick = 0xfff00,
     offset_step = 8,
-    missing_length = 3000,
+    missing_length = 3000,   /* length reported for a note without a release */
     highest_note = reserved_note - 1,
     mode_two_length = 32,
     default_length = 23,
@@ -74,7 +74,9 @@ void mark_event_and_paired_off_deleted(void)
         delete_note_and_off();
 }
 
-/* 0x109BB6 write_marked_event_pair */
+/* 0x109BB6 write_marked_event_pair
+   Encodes the decoded event at address and again in the record after it, and sets the top two bits
+   (marked_pair) of that second record's first byte. */
 void write_marked_event_pair(long address)
 {
     st_set_cursor((uint32_t)address);
@@ -209,7 +211,9 @@ long cursor_note_length(void)
     return length;
 }
 
-/* 0x1185AA transpose_notes_range */
+/* 0x1185AA transpose_notes_range
+   Returns the highest note in [first, limit); with apply set it also transposes those notes and their
+   releases. */
 short transpose_notes_range(short apply, long first, long limit, void *events, short semitones)
 {
     short highest = 0;

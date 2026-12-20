@@ -6,15 +6,16 @@
 #include "event_fields.h"
 
 enum {
-    first_bar = 0x1e00,
-    quarter = 192,
+    first_bar = 0x1e00,      /* song position of bar 1 */
+    quarter = 192,           /* note lengths in ticks */
     eighth = 96,
     sixteenth = 48,
+    /* Built-in rhythms -1..-18: rows 1-13 of st_groove_data_words have three offsets, 14-17 eight; -18 swing */
     first_wide_grid = 14,
     swing_grid = 18,
-    last_slot = 16,
-    first_object = 16,
-    source_mask = 15,
+    last_slot = 16,          /* user grooves 1-16 */
+    first_object = 16,       /* first track object (pattern 0, track 0) */
+    source_mask = 15,        /* groove source byte: track in bits 0-3, velocity mix in bits 4-7 */
     blend_mask = 0xf0,
     triplet = 64,
     narrow_width = 3,
@@ -23,16 +24,17 @@ enum {
     preview_center = 0x300,
     strength_shift = 5,
     tick_phase = 0x70,
-    groove_field = 8,
-    last_track = 0x64f,
+    groove_field = 8,        /* track parameter; track parameter 4 is the quantize setting */
+    last_track = 0x64f,      /* last track object (pattern 99, track 15) */
+    /* Song header bytes per user groove slot (index + slot 1-16) */
     source_track = 0x32f,
     source_pattern = 0x33f,
     capture_ticks = 0x34f,
     timing_strength = 0x35f,
-    range_bit = 0x1000,
+    range_bit = 0x1000,      /* in apply_track_quantize's object argument: only start..end */
     object_mask = 0xfff,
-    loop_marker = 0x40,
-    straight_grid = 10,
+    loop_marker = 0x40,      /* status 0x40 with data 1 = 0: the reference loops from here */
+    straight_grid = 10,      /* quantize settings 0-10 are plain grids (st_grid_ticks_word), above are grooves */
     max_mix = 15,
     percent = 100
 };

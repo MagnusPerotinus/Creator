@@ -2,6 +2,13 @@
 #include "page_focus.h"
 #include <string.h>
 
+/* *_dialog: resource tree numbers. *_fields: byte offsets of a dialog's field table in
+   st_length_fields_words or st_slot_fields_words. capture_apply: exit button that applies;
+   capture_menu: quantize menu item; capture_button: main page button run afterwards.
+   thru_port .. thru_display: byte offsets in the thru dialog's page data. count_label: offset of
+   ob_spec of object 5 (5 * 24 + 12) in the count-in tree. settings_offset/settings_length: the
+   block of the settings object compared with the copy at st_transform_work_long.
+   steady_eye_command/id: driver command and accessory id of the Steady Eye interface. */
 enum {
     capture_dialog = 16, capture_fields = 0x140, capture_apply = 8, capture_menu = 90,
     capture_button = 136, capture_limit = 9, full_percent = 100, capture_mode = 2,
@@ -12,7 +19,8 @@ enum {
     steady_eye_command = 11, steady_eye_id = 0x81
 };
 
-/* 0x115694 edit_capture_parameters */
+/* 0x115694 edit_capture_parameters
+   Edits the capture window and the quantize strength (shown as 100 - residual percent). */
 void edit_capture_parameters(void)
 {
     unsigned char data[4];
@@ -48,6 +56,7 @@ void apply_thru_dialog_settings(long value, short index, void *field, void *page
     set_remote_note_limit();
     if (descriptor_word(data, 2) > tracks_per_pattern)
         be_write16(data + 2, 1);
+    /* Word 0 enables the transport mode; word 2 is its channel, 0 meaning all channels (255). */
     short channel = descriptor_word(data, 2);
     short mode = 0;
     if (be_read16(data))

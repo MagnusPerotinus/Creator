@@ -4,6 +4,8 @@
 enum { panel_bytes = 16, even_bits = 0xfe, begin_check = 0x301, check_byte = 0x101,
        initial_code = 0x1e75, grid_parameter = 8 };
 
+/* An "object" number of first_bar or more makes object_edit_phase call its edit service instead of
+   opening an object (track_session.c); each panel byte is passed that way as an even value. */
 static short check_panel_byte(unsigned char value)
 {
     return object_edit_phase(check_byte, 2, (short)(first_bar + 1 + (value & even_bits)));
@@ -22,6 +24,7 @@ void run_main_key_checks(void)
 /* 0x10C162 dynamic_command */
 void dynamic_command(void)
 {
+    /* The 'v' key: header byte 8 of the track, when set, replaces the remembered grid. */
     short object = current_object_number();
     short setting = track_parameter_get(grid_parameter, object);
     if (setting)
@@ -43,7 +46,7 @@ void timer_tick(void)
     short repeated = 0;
     if (st_word(st_menus_enabled_word)) {
         repeated = poll_mouse_button_repeat();
-        if (st_word(st_event_keys_word) & control_key)
+        if (st_word(st_event_keys_word) & control_key)   /* with Control, a click on every tick */
             main_page_mouse_click();
     }
     if (!repeated)

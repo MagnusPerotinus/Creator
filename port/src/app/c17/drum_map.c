@@ -3,6 +3,9 @@
 #include "page_focus.h"
 #include <string.h>
 
+/* drums_offset: the drum map in the settings object (object 7); route_offset: the output byte, the
+   last byte of the second note table; drum_dialog -10: entry 10 of the program's own tree table;
+   drum_selector: the field whose change shows another page; accept_drums: the OK button. */
 enum {
     drums_offset = 0xb58, note_count = 128, row_count = 4,
     route_offset = 2 * note_count - 1, drum_dialog = -10,

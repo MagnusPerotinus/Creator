@@ -1,6 +1,11 @@
 /* The tempo interpreter shares a page with the loader's song settings. */
 #include "field_edit.h"
 
+/* grid_item, value_item: field ids; step_field: field redrawn after a grid change.
+   ticks_offset .. status_offset: byte offsets in the song settings block.
+   grid_codes, field_table: byte offsets into the st_value_keys_words area.
+   dialog_id: negative, so the tree comes from Creator's own dialog table.
+   save_screen: main page redraw flag (st_screen_flags_word, later passed to redraw_main_page). */
 enum {
     grid_item = 14, value_item = 15, step_field = 10, ticks_offset = 8,
     divisor_offset = 22, code_offset = 7, grid_codes = 126, status_offset = 28,

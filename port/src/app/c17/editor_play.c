@@ -1,6 +1,8 @@
 /* Song position, preview notes and temporary tempo overrides during scrubbing. */
 #include "song_panel.h"
 
+/* play_control: main page button 0x3D (pause_button in main_buttons.h); tempos are hundredths of
+   BPM (30 to 240 BPM, one BPM per pixel); channel_field: object header byte 3, port and channel. */
 enum {
     play_control = 61, tempo_step = 100, slowest = 3000, fastest = 24000,
     channel_field = 3, channel_bits = 31, port_bits = 0xe0, preview_wait = 20000
@@ -38,7 +40,8 @@ static short drag_tempo(short initial, short top)
     return tempo < slowest ? slowest : tempo;
 }
 
-/* 0x10DB20 scrub_from_editor_cursor */
+/* 0x10DB20 scrub_from_editor_cursor: right button held on the cursor: play from the cursor event
+   under internal sync, mouse up/down changes the tempo; on release the old tempo and sync return. */
 void scrub_from_editor_cursor(void)
 {
     select_internal_sync();
@@ -48,7 +51,7 @@ void scrub_from_editor_cursor(void)
         main_button_command(play_control);
     short top = st_word(st_mouse_y_word);
     short initial = decoded(st_tempo_ptr);
-    graf_mouse(2, NULL);
+    graf_mouse(2, NULL);   /* BUSY_BEE */
     set_decoded(st_step_mode_ptr, 0);
     update_play_click_state();
     short current = initial;
@@ -79,7 +82,8 @@ void scrub_from_editor_cursor(void)
     restore_sync_mode();
 }
 
-/* 0x117708 request_midi_event_preview */
+/* 0x117708 request_midi_event_preview: let the loader play one event through the preview object's
+   port. The track's channel, if set, replaces `channel`; its channel bits are cleared meanwhile. */
 void request_midi_event_preview(short status, short channel, short note, char velocity)
 {
     uint32_t cursor = st_cursor_value();

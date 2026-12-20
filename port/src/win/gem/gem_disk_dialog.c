@@ -25,30 +25,31 @@ namespace {
 
 using gem::node;
 namespace fs = std::filesystem;
+// Object indices in the selector tree (selector.inc).
 constexpr int title = 1;
 constexpr int directory = 3;
 constexpr int selection = 5;
-constexpr int parent_button = 7;
+constexpr int parent_button = 7;    // G_BOXCHAR with character 5: go up one folder
 constexpr int mask_title = 8;
-constexpr int drive_a = 10;
+constexpr int drive_a = 10;         // drive buttons A..P are objects 10..25
 constexpr int drive_c = 12;
 constexpr int drive_p = 25;
-constexpr int first_row = 27;
+constexpr int first_row = 27;       // file list rows 27..35
 constexpr int rows = 9;
 constexpr int scroll_down = 37;
 constexpr int scroll_track = 38;
 constexpr int scroll_thumb = 39;
 constexpr int scroll_up = 40;
-constexpr int accept = 41;
+constexpr int accept = 41;          // OK, the DEFAULT button
 constexpr int cancel = 42;
-constexpr int escape = 27;
+constexpr int escape = 27;          // ASCII ESC
 constexpr unsigned ascii_limit = 128;
-constexpr std::size_t base_limit = 8;
+constexpr std::size_t base_limit = 8;       // 8.3 file names
 constexpr std::size_t extension_limit = 3;
-constexpr std::size_t field_width = 37;
+constexpr std::size_t field_width = 37;     // characters shown in the directory field
 constexpr std::size_t path_limit = 127;
-constexpr unsigned click_delay = 400;
-constexpr unsigned char folder_symbol = 7;
+constexpr unsigned click_delay = 400;       // double-click time in milliseconds
+constexpr unsigned char folder_symbol = 7;  // character drawn in front of folder names
 
 struct Entry {
     std::string name;
@@ -70,6 +71,7 @@ bool legal_character(char letter)
     return (byte < ascii_limit && std::isalnum(byte) != 0) || punctuation.find(letter) != std::string_view::npos;
 }
 
+/* True for an 8.3 name of legal characters that is not a DOS device name. */
 bool valid_name(std::string_view name)
 {
     const auto dot = name.find('.');
@@ -87,6 +89,7 @@ bool valid_name(std::string_view name)
              std::isdigit(static_cast<unsigned char>(base.back())) != 0);
 }
 
+/* "AB.SON" becomes "AB      SON": the base padded to 8 for a "________.___" template without the dot. */
 std::string formatted(std::string_view name)
 {
     const auto dot = name.find('.');
@@ -99,6 +102,7 @@ std::string formatted(std::string_view name)
     return value;
 }
 
+/* Writes value into a TEDINFO text, cut to te_txtlen - 1 characters plus the terminating 0. */
 void set_text(OBJECT *tree, int index, std::string_view value)
 {
     const auto *descriptor = static_cast<TEDINFO *>(static_cast<void *>(node(tree, index).ob_spec));
@@ -122,6 +126,8 @@ struct Selector {
 
     int last_page() const { return std::max(0, static_cast<int>(entries.size()) - rows); }
 
+    /* Lists the folder: subfolders first, then files that match the mask ("*.EXT" or "*.*"). Hidden, system,
+       reparse-point and non-ASCII or non-8.3 entries are left out. */
     bool read_folder()
     {
         entries.clear();
@@ -149,6 +155,8 @@ struct Selector {
         return !error;
     }
 
+    /* Enters subfolder name, or goes to the parent when name is empty (not above "C:\").
+       If the new folder cannot be read the old one is kept. */
     void change_folder(std::string_view name)
     {
         const auto old_path = path;
@@ -173,10 +181,11 @@ struct Selector {
         }
     }
 
+    /* Fills in the fields and list rows, sizes and places the scroll thumb, and redraws the whole dialog. */
     void draw(bool cursor) const
     {
         auto label = path + mask;
-        if (label.size() > field_width) {
+        if (label.size() > field_width) { // too long: show the end of the path
             label.erase(0, label.size() - field_width);
         }
         set_text(tree, directory, label);
@@ -204,6 +213,8 @@ struct Selector {
         screen_invalidate();
     }
 
+    /* Draws the text cursor as a vertical XOR line in the selection field. Characters after the dot sit
+       behind the 8-character base of the template. */
     void draw_cursor() const
     {
         be<short> left{}, top{};
@@ -218,12 +229,14 @@ struct Selector {
         points.at(1) = static_cast<short>(top - margin);
         points.back() = static_cast<short>(top + gem::cell_height + margin - 1);
         vdi_push();
-        vsl_type(0, 1);
-        vswr_mode(0, 3);
+        vsl_type(0, 1);   // solid line
+        vswr_mode(0, 3);  // MD_XOR
         v_pline(0, 2, points.data());
         vdi_pop();
     }
 
+    /* Applies a typed key to the file name. Typing after a list selection, or over a name that is only an
+       extension, starts a new name. Letters are upper-cased; the 8.3 limits are kept. */
     void edit(char key)
     {
         if (selected >= 0 || filename.starts_with('.')) {
@@ -248,6 +261,8 @@ struct Selector {
         }
     }
 
+    /* Handles a mouse click. Returns accept or cancel when the dialog should close (a double click on a file
+       counts as OK), otherwise 0. A click on the track moves one page. */
     int click(int mouse_x, int mouse_y)
     {
         const int hit = objc_find(tree, 0, gem::draw_depth, static_cast<short>(mouse_x), static_cast<short>(mouse_y));
@@ -281,6 +296,8 @@ struct Selector {
         return 0;
     }
 
+    /* Runs the dialog until OK with a usable name (true) or Cancel/Escape (false). A name without a dot gets
+       the mask's extension. A folder name is not accepted. When loading, an invalid name shows an alert. */
     bool choose(bool saving)
     {
         for (;;) {
@@ -335,6 +352,8 @@ struct Selector {
 
 } // namespace
 
+/* GEM-style file selector for path ("C:\...\*.EXT") and file. Returns false when it cannot be used (not drive
+   C, bad mask or folder), so the caller falls back; otherwise true, with *button = 1 and path/file updated on OK. */
 bool gem_disk_dialog(char *path, char *file, be<short> *button, bool saving)
 {
     gem::Resources resource(gem::Library::selector);

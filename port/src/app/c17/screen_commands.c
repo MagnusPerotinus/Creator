@@ -2,8 +2,11 @@
    current event. The panic check also advances the editing cursor. */
 #include "song_panel.h"
 
+/* cut_insert_time_range operations; slider_steps: positions of the event list slider (0..1000). */
 enum { keep_range = 1, close_gap = 2, insert_gap = 3, reverse_range = 4, slider_steps = 1001 };
 
+/* Edits the event at the cursor for one operation; returns false once the range is done.
+   The default case (close_gap and other operations) deletes events inside the range. */
 static bool edit_event(short operation, long start, long end)
 {
     long tick = position();
@@ -35,7 +38,9 @@ static bool edit_event(short operation, long start, long end)
     return true;
 }
 
-/* 0x1093DC cut_insert_time_range */
+/* 0x1093DC cut_insert_time_range
+   Applies a time-range operation to an object; close_gap then moves later events back by the range
+   length, insert_gap moves events from start on forward. Returns 1 when nothing was done. */
 short cut_insert_time_range(short object, long start, long end, short operation)
 {
     if (end < start || object_edit_phase(1, 0, object))
@@ -107,7 +112,8 @@ short check_song_memory_limit(long required_end)
     return 1;
 }
 
-/* 0x12DB54 write_delta_time */
+/* 0x12DB54 write_delta_time
+   Writes the standard MIDI file delta time of the current event, counted from first_bar. */
 void write_delta_time(void)
 {
     long tick = position();

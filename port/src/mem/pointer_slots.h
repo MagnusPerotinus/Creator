@@ -1,4 +1,6 @@
-/* Shared data references. The startup instruction operand at +2 has no native consumer. */
+/* Shared data references. The startup instruction operand at +2 has no native consumer.
+   Each entry: the 32-bit big-endian pointer at program offset `slot` points to program offset `target`
+   (application.c writes ATARI_BASE + target; pointer_fixups.c writes the host's address of it). */
 #ifndef CREATOR_POINTER_SLOTS_H
 #define CREATOR_POINTER_SLOTS_H
 

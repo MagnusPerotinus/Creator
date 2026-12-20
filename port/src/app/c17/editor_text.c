@@ -3,6 +3,9 @@
 
 #include <string.h>
 
+/* Text events are Creator meta events (status 0x70); the note byte says the kind: 1 tempo, 58-61
+   text kinds. text_dialog is a resource tree, notepad_page entry 12 of the program's own tree table;
+   the notepad's 16 lines lie at notepad_offset in the settings object. */
 enum {
     text_class = 0x70, system_class = 0xf0, tempo_code = 1, caption = 58, annotation = 59,
     text_note = 60, alternate_text = 61, text_mark = 0x40, text_width = 80, text_dialog = 18,
@@ -26,6 +29,7 @@ static int records_needed(const unsigned char *text)
     return (last + record_size) / record_size;
 }
 
+/* Grow or shrink the continuation records after `first` to `needed` records. */
 static void resize_text(int needed, uint32_t first)
 {
     st_run_cursor(st_decode_callback);
@@ -66,6 +70,7 @@ static void delete_record(void)
     adjust_editor_event_counts(-1);
 }
 
+/* The text became empty: drop its attribute record when unused, and a standalone text event too. */
 static void remove_empty_text(void)
 {
     decode_at(st_cursor_value() - record_size);
@@ -113,6 +118,9 @@ void store_text_in_events(void)
     st_put_word(st_event_text_word, 1);
 }
 
+/* Find or make the event that will carry the text: a text event at the cursor is used; otherwise
+   (at the end, on a system event or without Shift) a new text event is inserted. Text attaches after
+   an attribute record, added when missing. False for tempo events or when no change is allowed. */
 static bool prepare_text(short *field, short *flags)
 {
     bool at_end = position() >= tick_mask && !decoded(st_flags_ptr);
@@ -182,7 +190,8 @@ static void update_text_header(void)
     }
 }
 
-/* 0x1249B6 insert_text_event */
+/* 0x1249B6 insert_text_event: edit the text of the cursor event in the text dialog (Esc key, or the
+   text filter button dragged into the list). */
 void insert_text_event(void)
 {
     open_object_in_editor(-1);

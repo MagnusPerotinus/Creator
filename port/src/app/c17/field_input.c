@@ -2,17 +2,21 @@
 #include "field_edit.h"
 
 enum {
+    /* Format code ranges: 190-199 text fields, 200-255 on/off toggles */
     first_toggle = 200,
     last_toggle = 255,
     first_text = 190,
-    long_text = 191,
+    long_text = 191,         /* text field edited in the longer input dialog */
     hex_format = 15,
-    high_digit_width = 12,
+    high_digit_width = 12,   /* pixels of the high hex digit: a click there steps by 16 */
+    /* Port and channel fields: value = port * 32 + channel 0-16; a mouse step within the first 7 pixels
+       steps a whole port */
     channel_width = 7,
     port_width = 32,
     last_port = 160,
     half_port = 16,
     reversed_edge = 39,
+    /* Formats whose mouse step comes from a value table (st_steps_*_word) */
     delay_steps = 0x1e0,
     wide_steps = 0x1e1,
     medium_steps = 0x1e2,
@@ -21,17 +25,18 @@ enum {
     drum_steps = 0x1e5,
     pair_steps = 0x1e6,
     switch_format = 0x109,
-    settings_base = 0x40e,
+    settings_base = 0x40e,   /* offset of the 16-byte rows from st_settings_row_long */
     settings_stride = 16,
-    switch_mode = 0x80,
+    switch_mode = 0x80,      /* row flag: the field is a two-way choice, not a number */
     choice_inset = 3,
     choice_width = 31,
     choice_height = 24,
+    /* Resource tree indices of the input dialogs */
     name_dialog = 4,
     number_dialog = 5,
     extended_dialog = 6,
     dialog_margin = 4,
-    text_pointer_offset = 0x24,
+    text_pointer_offset = 0x24, /* ob_spec of object 1 (24-byte OBJECTs): its TEDINFO */
     number_buffer = 30,
     number_skip = 2,
     double_click = 2
@@ -83,6 +88,8 @@ long ask_field_number(long value, short left, void *descriptor, void *context, s
     return value;
 }
 
+/* Mouse step for the table formats, picked by value_table_step from the click's distance into the field.
+   Reversed formats (and drum steps outside drum mode) measure the distance from the other end. */
 static long table_increment(short format, short step, long value, short distance)
 {
     enum st_cell table = st_steps_wide_word;
@@ -186,6 +193,8 @@ static bool is_choice(short flags)
 }
 
 /* 0x1039A2 change_field_value */
+/* Change a field described by a 14-byte field record by `step` (0 = just limit and redraw): toggles flip,
+   a double click asks for a number, a held button drags, two-way choices flip, others step. */
 long change_field_value(long value, short step, long descriptor, short left, short baseline, short other_x,
                         short other_y, long context, short index, long page)
 {

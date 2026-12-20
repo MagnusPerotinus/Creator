@@ -9,7 +9,9 @@ static void toggle_playhead(void)
                          st_word(st_playhead_width_word), st_word(st_playhead_height_word));
 }
 
-/* 0x11C5A4 scroll_arrange_view */
+/* 0x11C5A4 scroll_arrange_view: the playhead line, drawn in XOR like the drag frame. follow_tick
+   moves it to `tick` (in Arrange mode the cursor follows the playing entry too); the other actions
+   are those of update_arrange_drag_frame. */
 void scroll_arrange_view(short action, long tick)
 {
     if (action == follow_tick) {
@@ -45,6 +47,7 @@ void scroll_arrange_view(short action, long tick)
     toggle_playhead();
 }
 
+/* Select the entry of `column` at the song position by faking a click there. */
 static void click_column(short column)
 {
     st_put_word(st_mouse_buttons_word, 0);

@@ -2,25 +2,27 @@
 #include "page_focus.h"
 
 enum {
-    ticks_200hz = 0x4ba,
+    ticks_200hz = 0x4ba,        /* TOS system variable _hz_200 */
+    /* evnt_multi flags MU_KEYBD, MU_BUTTON, MU_MESAG, MU_TIMER. */
     key_event = 1,
     button_event = 2,
     message_event = 16,
     timer_event = 32,
-    menu_selected = 10,
-    menu_input = 4,
-    steady_frame = 99,
+    menu_selected = 10,         /* AES message MN_SELECTED */
+    menu_input = 4,             /* st_field_input_word: a menu title was chosen */
+    steady_frame = 99,          /* st_page_refresh_word value that stops the focus frame blinking */
     max_polls = 100000,
     dotted_pattern = 0x5555,
-    user_line = 7,
+    user_line = 7,              /* VDI USERLINE */
     character_mask = 0xff,
     scan_mask = 0xff00,
     ascii_limit = 0x80,
     frame_right_margin = 16,
     frame_left_margin = 32,
+    /* Idle timer events between frame blinks while stopped and while the sequencer runs. */
     stopped_interval = 70,
     running_interval = 50,
-    repeat_delay = 30,
+    repeat_delay = 30,          /* idle events before a held button starts repeating */
     scan_threshold = 0x300,
     low_scan_request = 9,
     key_request = 8
@@ -90,6 +92,7 @@ short key_character(void)
     return key;
 }
 
+/* Toggles the focus frame; the mouse is hidden first when it is near the frame. */
 static void blink_frame(void)
 {
     short mouse_x = st_word(st_mouse_x_word);
@@ -140,6 +143,8 @@ static void accept_key(void)
     st_put_word(st_field_input_word, keyboard_input);
 }
 
+/* Counts down the auto-repeat delay of a held button; the first press after a release may count
+   as a double click. Returns true when the press should be handled now. */
 static bool mouse_ready(void)
 {
     st_put_word(st_field_input_word, mouse_input);
@@ -159,7 +164,8 @@ static bool mouse_ready(void)
     return true;
 }
 
-/* 0x103030 wait_page_event */
+/* 0x103030 wait_page_event
+   Waits for a key, menu message or mouse press and sets st_field_input_word to the input kind. */
 void wait_page_event(void)
 {
     for (;;) {
@@ -177,6 +183,7 @@ void wait_page_event(void)
         /* The timer samples the actual mouse, even after a button event. */
         if (!(events & timer_event))
             continue;
+        /* Holding Control reports mouse input on every timer event, without a button. */
         if (st_word(st_event_keys_word) & control_key) {
             st_put_word(st_field_input_word, mouse_input);
             return;

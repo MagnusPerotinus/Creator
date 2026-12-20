@@ -30,7 +30,7 @@ inline constexpr unsigned flag_touch_exit = 0x40;
 inline constexpr unsigned flag_hidden = 0x80;     /* HIDETREE */
 /* ob_type (low byte) */
 inline constexpr unsigned type_mask = 0xFF;
-inline constexpr unsigned type_string = 28;
+inline constexpr unsigned type_string = 28;     /* G_STRING */
 
 inline constexpr int menu_height = 19;            /* the menu bar */
 inline constexpr short draw_depth = 8;            /* objc_draw / objc_find: deep enough for every tree */

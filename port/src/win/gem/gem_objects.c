@@ -1,6 +1,6 @@
-/* AES resources and objects: rsrc_load/rsrc_gaddr, objc_draw/find/offset, form_center/dial,
-   menu_bar/menu_tnormal and form_alert, drawn with the VDI of gem_vdi.c on the logical screen.
-   The native tree definitions live in resources.c.
+/* AES objects: objc_draw/find/offset, form_center/dial, menu_bar/menu_tnormal and form_alert, drawn with the
+   VDI of gem_vdi.c on the logical screen. rsrc_load/rsrc_gaddr and the native tree definitions live in
+   resources.c.
 
    Object trees are arrays of OBJECT in the program's memory and reach the AES calls as plain pointers (the
    ST library's signatures, functions.h); the helpers at the top are the one place that indexes them. */
@@ -43,7 +43,7 @@ namespace alert_layout = gem::alert_layout;
 
 namespace {
 
-constexpr std::size_t screen_bytes = 32000;
+constexpr std::size_t screen_bytes = 32000;      /* 640 x 400 monochrome */
 
 /* object types */
 constexpr int g_box = 20;
@@ -81,11 +81,11 @@ constexpr int pattern_solid = 7;                  /* of an object's colour word 
 constexpr short pattern_grey = 4;
 constexpr int black = 1;
 constexpr int white = 0;
-constexpr int font_small = 0;                     /* 6x6 */
+constexpr int font_small = 0;                     /* 6x6 (vdi_set_font index) */
 constexpr int font_system = 2;                    /* 8x16 */
 constexpr int small_width = 6;
 constexpr int small_height = 6;
-constexpr int system_baseline = 13;
+constexpr int system_baseline = 13;               /* v_gtext's y is the baseline: pixels below the cell's top */
 constexpr int small_baseline = 4;
 constexpr int justify_right = 1;
 constexpr int justify_centre = 2;
@@ -139,6 +139,8 @@ std::span<unsigned char, screen_bytes> logical_screen()
 
 /* ---- object trees ---- */
 
+/* the parent of `object`: walk the siblings until one's ob_next leads to the parent, whose ob_tail is the
+   last sibling; -1 for the root */
 int parent(OBJECT *tree, int object)
 {
     constexpr int guard_limit = 1000;
@@ -163,6 +165,7 @@ struct Point {
     int y_position = 0;
 };
 
+/* the object's screen position: its ob_x/ob_y plus those of all its parents */
 Point absolute(OBJECT *tree, int object)
 {
     Point point;
@@ -241,6 +244,7 @@ void text(int x_position, int y_position, const char *string, int font, int colo
 
 enum class TextLayout { label, button };
 
+/* `string` cut to the box's width, placed by te_just (0 left, 1 right, 2 centre) and centred vertically */
 void text_in(const Box &box, const char *string, int font, int just, int color, bool replace,
              TextLayout layout = TextLayout::label)
 {
@@ -263,6 +267,7 @@ void text_in(const Box &box, const char *string, int font, int just, int color, 
 /* ---- drawing one object ---- */
 
 /* G_BOX, G_IBOX, G_BOXCHAR; returns the frame's thickness */
+/* (ob_spec: character in bits 24-31, signed frame thickness in bits 16-23, colour word in bits 0-15) */
 int draw_box(int type, const Box &box, std::uint32_t spec)
 {
     const Colors colors = colors_of(spec & word_mask);
@@ -333,9 +338,9 @@ bool bit_set(const unsigned char *data, int byte, int bit)
 
 void draw_image(const Box &box, std::uint32_t spec)   /* G_IMAGE: a BITBLK */
 {
-    constexpr std::size_t width_offset = 4;       /* in bytes */
-    constexpr std::size_t height_offset = 6;
-    constexpr std::size_t color_offset = 12;
+    constexpr std::size_t width_offset = 4;       /* bi_wb: width in bytes */
+    constexpr std::size_t height_offset = 6;      /* bi_hl: height in lines */
+    constexpr std::size_t color_offset = 12;      /* bi_color (bi_x, bi_y at 8 and 10 are not used) */
     auto *bitblk = pointer_to<unsigned char>(spec);
     const auto *data = pointer_to<const unsigned char>(long_at(bitblk, 0));
     const int width_bytes = word_at(bitblk, width_offset);
@@ -354,8 +359,8 @@ void draw_image(const Box &box, std::uint32_t spec)   /* G_IMAGE: a BITBLK */
    colour (ib_char's high byte); a selected icon swaps the two, as TOS 1.04 does. */
 void draw_icon(const Box &box, std::uint32_t spec, bool is_selected)
 {
-    constexpr std::size_t data_offset = 4;
-    constexpr std::size_t text_offset = 8;
+    constexpr std::size_t data_offset = 4;        /* ib_pdata (ib_pmask at 0) */
+    constexpr std::size_t text_offset = 8;        /* ib_ptext */
     constexpr std::size_t colours_offset = 12;    /* ib_char: foreground (bits 12-15), background (8-11), letter */
     constexpr unsigned foreground_shift = 12;
     constexpr unsigned background_shift = 8;
@@ -409,7 +414,7 @@ void draw_state(const Box &box, unsigned state, int thickness)
         v_pline(0, 2, pxy.data());
         pxy = corners(box);
     }
-    if ((state & checked) != 0) {
+    if ((state & checked) != 0) {                 /* character 8 of the system font: the check mark */
         text(box.left + 2, box.top + (box.height - cell_height) / 2, "\x08", font_system, black, false);
     }
     if ((state & outlined) != 0) {
@@ -461,8 +466,8 @@ void draw_object(OBJECT *tree, int object, int x_position, int y_position)
     case g_fboxtext:
         thickness = draw_text(type, box, spec);
         break;
-    case g_button:
-        thickness = 1 + ((flags & exit_flag) != 0 ? 1 : 0) + ((flags & default_flag) != 0 ? 1 : 0);
+    case g_button:                                /* frame outside: 1 line, +1 for EXIT, +1 for DEFAULT */
+        thickness =1 + ((flags & exit_flag) != 0 ? 1 : 0) + ((flags & default_flag) != 0 ? 1 : 0);
         fill_box(box, 0, white);
         frame(box, -thickness, black);
         text_in(box, pointer_to<const char>(spec), font_system, justify_centre, black, false, TextLayout::button);

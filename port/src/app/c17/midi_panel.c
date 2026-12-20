@@ -2,6 +2,10 @@
 #include "midi_panel.h"
 #include <string.h>
 
+/* midi_device is the BIOS MIDI device; input_driver the XBIOS extension call also used by unitor.c.
+   *_item are panel tree objects. confirm_all is the atari_mem offset of a language key. key_low ...
+   help_key are the scan codes of F3-F10, Shift+F3-F10 and Help passed on to the main page.
+   panel_prompt makes update_file_menu_texts show a text. */
 enum {
     midi_device = 3, input_driver = 0x6c81, system_message = 0xf1, learn_size = 14,
     learn_item = 8, cycle_mode = 9, copy_item = 12, preset_item = 20, capture_item = 25,
@@ -41,7 +45,11 @@ static bool next_input(short *value)
     return true;
 }
 
-/* 0x11804A read_midi_panel_input */
+/* 0x11804A read_midi_panel_input
+   MIDI learn: records up to count incoming bytes from the first status byte on, data bytes stored as
+   value + 2. With compare set a second message is read and every data byte that differs becomes 1.
+   A second status byte ends the message unless the learn was started with the right button; a mouse
+   click ends the input. */
 void read_midi_panel_input(short count, short compare, short field, void *target)
 {
     show_busy_mouse();
@@ -94,6 +102,8 @@ void read_midi_panel_input(short count, short compare, short field, void *target
     xbios(input_driver, 1, 0, saved);
 }
 
+/* Copy: the selected channel's value goes to all channels (right button: only the selected ones). For
+   transforms with all groups selected it copies the table to all 16 groups after a confirmation. */
 static void copy_controls(void)
 {
     if (transforms() && st_word(st_selected_page_word) == all_groups) {
@@ -116,6 +126,7 @@ static void copy_controls(void)
 /* 0x117DD4 handle_midi_panel_click */
 short handle_midi_panel_click(short item)
 {
+    /* A click outside the panel goes to the main page, with the panel's modal state lifted meanwhile. */
     if (item < 0) {
         short previous = st_word(st_panel_output_word);
         st_put_word(st_page_change_word, 0);
@@ -144,6 +155,7 @@ short handle_midi_panel_click(short item)
         copy_controls();
         return refresh_panel;
     case preset_item: {
+        /* One of the preset buttons, preset_pitch pixels apart: the right button stores, else recalls. */
         short distance = (short)(st_word(st_mouse_x_word) + 4 - st_word(st_selection_bars_x_word));
         edit_selected_midi_fields((short)(st_word(st_mouse_buttons_word) == 2), (short)(distance / preset_pitch));
         return refresh_panel;

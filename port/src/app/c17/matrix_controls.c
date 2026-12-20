@@ -1,6 +1,8 @@
 /* Display selection, keyboard commands and pitch highlighting. */
 #include "matrix.h"
 
+/* hyper_menu and matrix_menu are menu items (menu_items.h); matrix_option is the editor tree object
+   disabled while the matrix is off. remove_box ... place_box are draw_note_bar_area actions. */
 enum {
     matrix_mode = 4,
     hyper_menu = 0x99,
@@ -25,7 +27,8 @@ enum {
     repeat_rate = 6
 };
 
-/* 0x121B7A editor_display_mode_index */
+/* 0x121B7A editor_display_mode_index
+   4 for the matrix, else bit 1 hyper editor and bit 0 score. */
 short editor_display_mode_index(void)
 {
     if (st_word(st_matrix_enabled_word))
@@ -90,7 +93,9 @@ static void place_pitch(short pitch)
     st_put_word(st_box_pitch_word, pitch);
 }
 
-/* 0x12B3AA draw_note_bar_area */
+/* 0x12B3AA draw_note_bar_area
+   The pitch box under the matrix keyboard, drawn in XOR: remove it, invert it, place it, or (reset_box,
+   track_mouse) move it to the pitch under the mouse. */
 void draw_note_bar_area(short action)
 {
     switch (action) {
@@ -135,6 +140,9 @@ static void repeat_key(void)
     Kbrate(repeat_delay, repeat_rate);
 }
 
+/* Matrix keys by Atari scan code, plus 1 when a modifier is held: 0x60 (the < > key) zooms in, with a
+   modifier out; 0x1E (A) moves the keyboard an octave down, with a modifier up (at most to middle C);
+   keypad ( and ) page by a bar, with a modifier they scroll the note view. */
 static void matrix_key_press(void)
 {
     int key = st_word(st_scan_word) + (st_word(st_event_keys_word) != 0);

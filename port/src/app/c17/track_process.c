@@ -8,21 +8,21 @@
 
 enum {
     first_bar = 0x1e00,
-    quarter = 192,
-    swing_center = 0x300,
+    quarter = 192,              /* ticks per quarter note; longer grids are halved */
+    swing_center = 0x300,       /* st_preview_value_word value for no swing */
     swing_bits = 0x70,
     channel_mask = 15,
-    port_mask = 0xe0,
-    velocity_steps = 500,
-    smooth_mode = 1,
+    port_mask = 0xe0,           /* port bits of the channel byte (track parameter 3) */
+    velocity_steps = 500,       /* resolution of the velocity ramp */
+    smooth_mode = 1,            /* st_operation_word quantize modes */
     release_mode = 3,
     all_events = 5,
     sysex = 0xf0,
-    yamaha = 0x43,
+    yamaha = 0x43,              /* Yamaha manufacturer id; its device channel follows the track */
     sysex_flags = 0x70,
     relocate_once = 0x100,
     relocate_default = 0xb00,
-    edit_in_place = -2
+    edit_in_place = -2          /* normalize_track other: normalize the open track on its own */
 };
 
 static short setting(const unsigned char *block, int offset)
@@ -49,6 +49,8 @@ void transpose_track_selection(short use_range, long first_tick, long last_tick,
     decode_at(saved);
 }
 
+/* Turn off settings whose value is neutral, then copy the enable flags and
+   values into the loader words used by apply_track_parameters_to_event. */
 static void configure_edit(unsigned char *block)
 {
     if (!be_read32(block + edit_delay))
@@ -117,6 +119,8 @@ struct timing {
     long swing;
 };
 
+/* Quantize the event at the cursor. Smooth mode carries half of each correction
+   (at most a quarter grid) into the next note; swing alternates its sign per note. */
 static void quantize_selected(struct timing *timing)
 {
     int operation = st_word(st_operation_word);

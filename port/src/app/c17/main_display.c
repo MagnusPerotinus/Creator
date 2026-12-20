@@ -3,6 +3,13 @@
 #include "main_buttons.h"
 #include <string.h>
 
+/* The *_phase values are steps of the 50-step schedule (st_update_state_word). window_top is wind_get's
+   WF_TOP. last_song_tick is the position where a running song is stopped. menu_edge is the y below
+   which the mouse is in the menu bar, score_edge the top of the score area in the editor. frame_check
+   is the expected low byte of draw_frame_and_check_dongle. tick_format/left/top place the value the
+   loader posts in st_desk_target_ptr. extension_offset selects "SON" in the song mask " @\200\\*.SON".
+   sync_button_code ... undo_request are loader status codes (st_loader_status_ptr) handled by
+   handle_status; the ignored_* codes only update the warning text without a redraw. */
 enum {
     window_top = 10, update_period = 50, status_phase = 10, preview_phase = 20,
     track_phase = 25, quantize_phase = 30, end_phase = 40, after_track_phase = 35,
@@ -23,6 +30,7 @@ static long loader_long(enum st_cell cell)
     return (long)be_read32(st_cell_pointer(cell));
 }
 
+/* Scrolls the arrange list or the open list editor (and the matrix) along with the play position. */
 static void follow_playback(void)
 {
     if (decoded(st_step_mode_ptr) || panel_active())
@@ -38,6 +46,8 @@ static void follow_playback(void)
     }
 }
 
+/* Redraws the position fields when the song or sync position changed. A pending position request is
+   applied only once the mouse buttons are released. */
 static void refresh_position(void)
 {
     if (st_word(st_screen_request_word)) {
@@ -56,7 +66,7 @@ static void refresh_position(void)
     if (!st_word(st_editor_open_word)) {
         if (!panel_active()) {
             draw_track_meters(0);
-            short request = st_word(st_redraw_tracks_word);
+            short request = st_word(st_redraw_tracks_word);   /* 2: parameter column only */
             if (request == 2) {
                 st_put_word(st_redraw_tracks_word, 0);
                 redraw_parameter_column();
@@ -68,6 +78,8 @@ static void refresh_position(void)
     }
 }
 
+/* Takes the event the loader posted in st_sync_event_ptr and switches to internal sync (0xff) or to
+   the song's sync mode 1 (0xfd) as its fifth byte says. */
 static void sync_event(void)
 {
     unsigned char *slot = st_cell_pointer(st_sync_event_ptr);
@@ -83,6 +95,8 @@ static void sync_event(void)
     }
 }
 
+/* Runs only when the free song memory changed, i.e. events were added or removed: redraws the free
+   space and the event count, and while recording with the list editor open moves its cursor along. */
 static void refresh_free_space(void)
 {
     unsigned char *limit = st_cell_pointer(st_limit_ptr);
@@ -116,9 +130,11 @@ static void refresh_free_space(void)
     }
 }
 
+/* Redraws a changed tempo and follows the punch-in state with inverted colours. */
 static void refresh_indicators(void)
 {
     if (st_long(st_displayed_tempo_long) != decoded(st_tempo_ptr)) {
+        /* With sync setting -1 (slave) the received tempo is also stored in the song header. */
         if (song_header_get(sync_offset) == -1)
             song_header_set(tempo_setting, decoded(st_tempo_ptr) * tempo_scale);
         if (active_item() == tempo_item)
@@ -153,6 +169,8 @@ static void refresh_editor(void)
         draw_note_bar_area(1);
 }
 
+/* A song load requested by an event during playback (st_song_request_ptr): the event text after it
+   names the file; ".SON" is appended to at most eight name characters and the song is loaded. */
 static void load_requested_song(void)
 {
     unsigned char *slot = st_cell_pointer(st_song_request_ptr);
@@ -183,6 +201,8 @@ static void load_requested_song(void)
     update_file_menu_texts(-1, (uint16_t)length);
 }
 
+/* Main page work while no editor is open: channel flags, a pattern change requested by the play
+   routine, the display after a recording, and a requested song load. */
 static void refresh_arrange(void)
 {
     if (decoded(st_channel_request_ptr)) {
@@ -206,6 +226,8 @@ static void refresh_arrange(void)
     load_requested_song();
 }
 
+/* Every other pass: remote note and button commands, the digit entry timeout, and the record channel
+   shown in the track flags during a cycle recording. */
 static void remote_commands(void)
 {
     if (decoded(st_run_ptr) && st_word(st_copy_status_word))
@@ -236,6 +258,8 @@ static void remote_commands(void)
         update_file_menu_texts(-1, 0);
 }
 
+/* Reacts to a status code from the loader (st_loader_status_ptr); unknown codes are written into the
+   screen warning text. */
 static void handle_status(short status)
 {
     set_decoded(st_loader_status_ptr, 0);
@@ -274,6 +298,7 @@ static void handle_status(short status)
     }
 }
 
+/* Counts a word down; true when it just reached zero. */
 static bool decrement(enum st_cell cell)
 {
     short value = st_word(cell);
@@ -281,6 +306,8 @@ static bool decrement(enum st_cell cell)
     return value == 1;
 }
 
+/* Phase 10 of the schedule: countdowns, the periodic dongle check while stopped, a requested
+   play/stop cycle (st_screen_mode_word) and the loader status. */
 static void status_update(void)
 {
     if (st_word(st_key_repeat_word))
@@ -333,6 +360,7 @@ static void read_top_window(void)
     wind_get(st_word(st_main_window_word), window_top, atari_mem + st_top_window_word, spare, spare, spare);
 }
 
+/* The work done at single steps of the 50-step schedule. */
 static void scheduled_update(void)
 {
     switch ((uint16_t)st_word(st_update_state_word)) {

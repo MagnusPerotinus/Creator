@@ -1,6 +1,8 @@
 /* The event editor shares loader slots with the main window and Soft Link. */
 #include "song_panel.h"
 
+/* renew_service: key code for svc_0C that recounts where the song's events end; challenge_field: song
+   header offset of the dongle check's base; link_* and flags_offset: offsets in the Soft Link block. */
 enum {
     reserve_events = 100, free_format = 61, free_item = 5, word_shift = 16,
     even_byte = 0xfe, renew_service = 0x72, editor_bias = 0x216, challenge_field = 900,
@@ -31,7 +33,7 @@ short check_event_reserve(void)
     return 2;
 }
 
-/* 0x11719A draw_free_events */
+/* 0x11719A draw_free_events: the free events shown leave out the 100-event reserve. */
 void draw_free_events(void)
 {
     long available = pc_ldiv(available_bytes(), record_size);
@@ -61,7 +63,8 @@ short check_dongle_in_editor(long base, short offset, void *data)
     return (short)(low + high);
 }
 
-/* 0x1204DE share_event_variables */
+/* 0x1204DE share_event_variables: give the Soft Link block the addresses of the program's input and
+   editor variables, so linked programs can read them. */
 void share_event_variables(void)
 {
     static const enum st_cell shared[] = {

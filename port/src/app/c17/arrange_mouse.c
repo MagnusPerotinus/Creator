@@ -1,6 +1,8 @@
 /* Pick a row with the drawing geometry, then dispatch the gesture. */
 #include "arrange_graphics.h"
 
+/* right_button and both_pressed are mouse button masks; scrub_button is main page button 0x3d
+   (pause_button in main_buttons.h), pressed to start and again to stop playback while scrubbing. */
 enum { right_button = 2, both_pressed = 3, scrub_button = 0x3d, mouse_tick_limit = 0xfff00,
        number_width = 20, paired_width = 42, number_height = 19, lower_gap = 6, insert_grab = 8 };
 
@@ -29,7 +31,7 @@ short arrange_column_at_mouse(void)
         column = 0;
     if (column >= columns)
         column = columns - 1;
-    return (short)(paired_tracks() ? column & 2 : column);
+    return (short)(paired_tracks() ? column & 2 : column);   /* 32 tracks: only columns 0 and 2 */
 }
 
 /* 0x11BDEC arrange_tick_at_mouse */
@@ -48,6 +50,7 @@ static unsigned char *pick_row(void)
     return st_cell_pointer(st_arrange_hit_ptr);
 }
 
+/* Is the mouse on the pattern number in the hit box's upper right corner? */
 static bool on_pattern_number(unsigned char *hit)
 {
     short offset = (short)pc_ldiv(arrange_next_relative_position(hit), scale());
@@ -63,6 +66,8 @@ static bool on_pattern_number(unsigned char *hit)
     return mouse_x() > left && mouse_x() <= right && mouse_y() >= top && mouse_y() < bottom;
 }
 
+/* Right click on empty space: insert the selected pattern there and, if the new box is under the
+   mouse, drag it at once (both_buttons lets mouse_button_held accept either button). */
 static void insert_at_mouse(void)
 {
     short previous = (short)(cursor_entry_address()[record_size - 1] & channel_mask);
@@ -80,7 +85,8 @@ static void insert_at_mouse(void)
     }
 }
 
-/* 0x11BE1E arrange_view_click */
+/* 0x11BE1E arrange_view_click: ruler click, step the pattern number of the cursor entry, insert
+   (right button), delete (Alternate+Shift), select, rename (double click) or drag. */
 void arrange_view_click(void)
 {
     if (mouse_x() < (short)(st_word(st_area_x_word) + ruler_margin)) {
@@ -107,7 +113,7 @@ void arrange_view_click(void)
         }
         if (!hit)
             return;
-        if ((st_word(st_event_keys_word) & (alternate_key | shift_keys)) > alternate_key) {
+        if ((st_word(st_event_keys_word) & (alternate_key | shift_keys)) > alternate_key) {   /* Alternate + Shift */
             st_set_cursor(st_address(hit));
             delete_arrange_event();
             return;
@@ -126,6 +132,8 @@ void arrange_view_click(void)
         drag_arrange_entry();
 }
 
+/* No modifier: set the song position. With a modifier the left button sets the left locator,
+   the right button the right one. */
 static void set_ruler_position(long tick)
 {
     scroll_arrange_view(move_frame, tick);
@@ -140,7 +148,8 @@ static void set_ruler_position(long tick)
     redraw_locators_and_apply_transport();
 }
 
-/* 0x11C71A arrange_ruler_click */
+/* 0x11C71A arrange_ruler_click: drag along the ruler to set the position or a locator. The right
+   button alone scrubs unsnapped under internal sync; pressing both buttons leaves playback running. */
 void arrange_ruler_click(void)
 {
     short saved70 = decoded(st_scrub_70_ptr);

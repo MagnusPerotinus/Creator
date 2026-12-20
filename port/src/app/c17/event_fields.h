@@ -10,10 +10,10 @@ enum {
     continuation = 0x80,
     tick_mask = 0xfffff,
     status_mask = 0xf0,
-    packed_type_mask = 0x80f0,
+    packed_type_mask = 0x80f0,   /* first word of a record: continuation bit and status */
     note_on = 0x90,
     note_off = 0x80,
-    neutral_port = 16,
+    neutral_port = 16,           /* decoded port value written back before an edited event is encoded */
     velocity_center = 64,
     maximum_velocity = 127,
     reserved_note = 127

@@ -15,7 +15,7 @@ short decode_text_codes(short length, void *buffer)
         unsigned char code = text[index];
         if (code == escape_code)
             code = text[++index] | continuation;
-        if (code < ' ')
+        if (code < ' ') /* control codes map to Atari characters (umlauts ...) via st_decode_table_long */
             code = atari_mem[st_decode_table_long + code];
         text[out++] = code;
     } while (++index <= length);

@@ -5,13 +5,15 @@
 enum {
     output_number_mask = 31,
     port_bits = 0x60,
-    song_names = 100,
-    extended_outputs = 129,
+    song_names = 100,         /* song header offset (svc_14) of the 9-byte output names */
+    extended_outputs = 129,   /* outputs from here on have names in the settings object */
     second_bank = 161,
-    extended_names = 0x4e8
+    extended_names = 0x4e8    /* settings object offset of the 8-byte extended output names */
 };
 
-/* 0x11F852 output_name_address */
+/* 0x11F852 output_name_address
+   Output number 0 uses the first song name slot; outputs below 129 index the song header by
+   port bits and number; higher outputs use the settings object, 161 and up its second bank. */
 void *output_name_address(short output)
 {
     int number = output & output_number_mask;
@@ -44,6 +46,7 @@ void edit_output_name(void)
     hide_mouse();
     char name[name_width + 2] = {0};
     memcpy(name, output_name_address(output), name_width);
+    /* A default or '*' name starts the edit with an empty field. */
     if (compare_text(name_width, (char *)atari_mem + st_empty_track_text, name) || name[0] == '*')
         name[0] = '\0';
     edit_name(name, parameter_left(output_indent), track_top(st_word(st_selected_track_word)));

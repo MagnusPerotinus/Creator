@@ -2,16 +2,24 @@
    the sequencer, which can read the shared loader cells between calls. */
 #include "main_buttons.h"
 
+/* key_delay and the repeats are Kbrate arguments: keyboard repeat delay and rate while running.
+   stop_request is the svc_0C key that toggles the loader's run flag (pause). loop_field 0x14 is in fact
+   the header's ghost link field (see track_loop.c and linked_tracks.c). The 0x335xx values are atari_mem
+   offsets of two-character language keys for alert_from_text and find_text (src/mem/application.c):
+   a7 record warning, a9 external, aa internal, ab master, ac slave, ad overwrite. status_message makes
+   update_file_menu_texts show the given text in its status box. unitor_shift (22) and unitor_locate (5)
+   are Unitor commands: toggle the position messages, and locate. */
 enum {
     key_delay = 11, play_repeat = 6, stop_repeat = 8, all_outputs = 255,
     stop_request = 0x2e, alternate_source = 0x100, cycle_field = 0x1d,
-    timer_offset = 8, reset_source = -99, loop_field = 0x14,
+    timer_offset = 8, reset_source = -99, loop_field = 0x14,   /* -99: init_object's "pattern is an object" */
     record_warning = 0x335cc, external_label = 0x335cf, internal_label = 0x335d2,
     master_label = 0x335d5, slave_label = 0x335d8, overwrite_warning = 0x335db,
     status_message = 32000, unitor_shift = 0x16, poll_rounds = 286,
-    sync_object = 5, unitor_locate = 5
+    sync_object = 5, unitor_locate = 5   /* object 5 holds the sync (tempo) reference */
 };
 
+/* Common end of Stop: renew the record buffer and restore the output mode, tempo and menu bar. */
 static void finish_stop(void)
 {
     short editor = st_word(st_editor_open_word);
@@ -37,6 +45,8 @@ static void finish_stop(void)
     update_play_click_state();
 }
 
+/* Stops playback and ends a recording (finish_recording). Stop while not running returns to the first
+   bar. With the right button neither happens and svc_18 (stop playing) is not called either. */
 static void stop_playback(void)
 {
     st_put_word(st_record_state_word, 0);
@@ -65,6 +75,8 @@ static void stop_playback(void)
     finish_stop();
 }
 
+/* After the 'C' key (main_keys.c) st_file_mode_word holds the track to copy: Stop then copies it to
+   the current track and ends the copy prompt. Otherwise it stops the Unitor (command 0) and playback. */
 static void stop_click(short object)
 {
     short source = st_word(st_file_mode_word);
@@ -79,6 +91,9 @@ static void stop_click(short object)
     update_file_menu_texts(-1, 0);
 }
 
+/* Record Ready: the track's header goes to the record buffer. An empty track sets external sync state 1
+   with inverted colours; a track with events is published to the play routine with the recording flag
+   set. A click while the recording flag is set but the sequencer is not running clears it again. */
 static void ready_click(short object)
 {
     if (!st_word(st_selected_pattern_word) || decoded(st_external_sync_ptr))
@@ -116,6 +131,9 @@ static void display_sync(int key)
     update_file_menu_texts(status_message, (long)st_address(label));
 }
 
+/* Shift + Record: records the sync reference into object 5 (external sync state 4). Depending on the
+   song's sync setting (sync_offset: 1 master, -1 slave, 2 reference) it starts from the first bar or
+   from the reference position, and names the mode in the status box. */
 static void record_sync_track(void)
 {
     select_object_for_edit(sync_object);
@@ -152,6 +170,9 @@ static void record_sync_track(void)
     set_decoded(st_click_on_ptr, 1);
 }
 
+/* Starts a recording in external sync state 1, after save_track_for_undo moved the track's events to
+   Undo, or, with the right button on a track with events, in state 2, which keeps the events. A ghost
+   track asks first (button 1 cancels) and loses its link. */
 static void record_track(short button, short object, short previous_sync)
 {
     st_put_word(st_record_state_word, 1);
@@ -176,6 +197,7 @@ static void record_track(short button, short object, short previous_sync)
             set_decoded(st_transpose_ptr, 3);
         svc_27(get_play_start_position(1));
     }
+    /* A dongle (cartridge port) reply, kept for a later check. */
     short token = dongle_low_byte(decoded(st_active_track_ptr), (short)(decoded(st_active_pattern_ptr) * 2), 0);
     st_put_word(st_button_parameter_word, token);
     set_decoded(st_external_sync_ptr, mode);
@@ -186,6 +208,8 @@ static void record_track(short button, short object, short previous_sync)
     }
 }
 
+/* Records into the current track (never in pattern 0). With the MIDI panel open a track with events asks
+   first: button 1 cancels, button 3 records as with the right button. Shift records the sync track. */
 static void start_recording(short button, short object)
 {
     short pattern = st_word(st_selected_pattern_word);
@@ -215,6 +239,8 @@ static void start_recording(short button, short object)
         record_track(button, object, previous_sync);
 }
 
+/* Punch: while recording it toggles punched-in; otherwise it stops a pending record state or starts a
+   recording as with the right button (keeping the track's events). */
 static void punch_click(short object)
 {
     if (decoded(st_recording_ptr)) {
@@ -233,6 +259,9 @@ static void punch_click(short object)
         start_recording(punch_button, object);
 }
 
+/* Record. record_alternate (a synthetic command) acts as a right click. With a Unitor the button sends
+   Unitor commands instead: Shift toggles the position messages, the right button sends 1 (play), a
+   cycle while stopped locates to the song's locator (5), otherwise 2, or 3 when 2 was sent last. */
 static void record_click(short button, short object)
 {
     if (button == record_alternate)
@@ -252,6 +281,8 @@ static void record_click(short button, short object)
     }
 }
 
+/* Play. With a Unitor only the Unitor is told to play. A running recording or a pending record state is
+   stopped first; then the sequencer runs from the start position (svc_27). */
 static void play_click(void)
 {
     if (send_unitor_command(1))
@@ -293,6 +324,7 @@ void main_transport_click(short button, short object)
         play_click();
         break;
     case pause_button:
+        /* svc_0C 0x2e toggles bit 0 of the loader's run flags and returns the new flags. */
         if (!decoded(st_run_ptr) && song_header_get(sync_offset) && !(decoded(st_sync_flags_ptr) & alternate_source))
             select_internal_sync();
         Kbrate(key_delay, play_repeat);

@@ -3,6 +3,12 @@
    requests the change. */
 #include "song_files.h"
 
+/* metadata_field: song header field that receives the program version word.
+   version_offset, key_offset: version word and key long in the block at st_desk_source_ptr.
+   spare_bytes: gap left above the end of the event pool for a song loaded during playback.
+   request_byte, request_mask: byte of the loader's song change request whose upper seven bits give the mode.
+   play_button: main page Play button (0x3b in main_buttons.h).
+   short_song: a damaged file shorter than this leaves no usable song, so a new one is made. */
 enum {
     metadata_field = 2, version_offset = 6, key_offset = 8, spare_bytes = 60,
     request_byte = 4, request_mask = 0xfe, play_button = 59, short_song = 0x1da4
@@ -60,6 +66,7 @@ long select_song_file(void)
     return size;
 }
 
+/* The first header long must equal the song key derived from the stored file key. */
 static bool valid_header(void)
 {
     short key = check_song_key(song_header_get(file_key_offset));
@@ -78,6 +85,8 @@ static void show_progress(enum st_cell message)
     update_file_menu_texts(file_banner, file_address(find_text(atari_mem + message)));
 }
 
+/* Mode 0 asks the user for a file; other modes reload the current song name
+   from the current path, which is only done during playback. Returns the size or -1. */
 static long choose_song(short mode, bool playing)
 {
     if (!mode) {
@@ -96,6 +105,10 @@ static long choose_song(short mode, bool playing)
     return size;
 }
 
+/* Decide whether the song loaded during playback replaces the active one. Mode 0
+   asks with an alert; other modes wait until the loader posts a song request,
+   which also sets the new mode. The answer is kept in the mouse button word;
+   2 (second alert button, or a loader request) means change. */
 static bool confirm_change(short *mode)
 {
     if (!*mode) {
@@ -118,6 +131,9 @@ static bool confirm_change(short *mode)
     return st_word(st_mouse_buttons_word) == 2;
 }
 
+/* Make the newly read song active: reset the position, check that the read size
+   matches the object directory, then start it according to mode (0 marks a song
+   load, 1 points the cursor at the arrangement, 2 and above also press Play). */
 static void activate_song(short mode, long read)
 {
     set_decoded(st_relocate_ptr, file_lock);
@@ -156,6 +172,7 @@ void load_song_command(short mode)
         return;
     long destination = file_address(file_song_data());
     if (playing) {
+        /* Read into free memory above the event pool so playback continues. */
         st_put_word(st_event_keys_word, 0);
         destination = (long)be_read32(st_cell_pointer(st_events_end_ptr)) + spare_bytes;
         long limit = (long)be_read32(st_cell_pointer(st_limit_ptr));

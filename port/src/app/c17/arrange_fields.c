@@ -1,6 +1,9 @@
 /* Arrange row fields use the same seven-word descriptors as the main page. */
 #include "arrange_commands.h"
 
+/* name_descriptor and time_descriptor are ST addresses of field descriptors in the program's data;
+   the *_format values are field formats for draw_main_field_value, the *_object values the main
+   tree objects that show the cursor entry's values. */
 enum {
     input_mouse = 1,
     arrange_fields = 7,
@@ -21,7 +24,7 @@ enum {
     time_object = 0x67,
     length_object = 100,
     offset_object = 0x5e,
-    result_byte = 0xff
+    result_byte = 0xff              /* svc_1E: low byte != 0 when the sort moved events */
 };
 
 static short boundary(int column)
@@ -40,7 +43,8 @@ static short baseline(void)
     return row_baseline(st_word(st_cursor_row_word));
 }
 
-/* 0x111C62 arrange_list_click */
+/* 0x111C62 arrange_list_click: a click in the list picks the field column under the mouse; on the
+   cursor row it edits that field, on another row it moves the cursor there. */
 void arrange_list_click(short step)
 {
     if (st_word(st_arrange_view_word)) {
@@ -82,7 +86,7 @@ void edit_arrange_entry_name(void)
     if (!st_word(st_screen_flags_word))
         st_put_word(st_screen_flags_word, 2);
     if (compare_text(name_width, (char *)atari_mem + st_pattern_label_text, name))
-        name[0] = 0;
+        name[0] = 0;   /* the default label starts the edit empty; an empty result keeps the old name */
     short top = baseline();
     if (st_word(st_arrange_view_word) && top < st_word(st_arrange_drag_y_word))
         top = st_word(st_arrange_drag_y_word);

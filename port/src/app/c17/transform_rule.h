@@ -4,6 +4,12 @@
 
 #include "event_fields.h"
 
+/* A rule is rule_size bytes. rule_channel, rule_note and rule_velocity are
+   low/high byte pairs (high exclusive); the *_source words give the output value,
+   or minus an editor column to keep the event's own value. rule_length is -1 for
+   no change. rule_match holds the match_* bits, rule_action is 0 (transform),
+   remove_events or copy_events. delete_mode is a mode for
+   init_transform_from_event, not a rule value. */
 enum {
     rule_match = 0,
     rule_time = 1,

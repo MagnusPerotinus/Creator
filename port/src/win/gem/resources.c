@@ -10,17 +10,25 @@
 #include <stdexcept>
 
 namespace {
+/* AES object types: G_BOX 20, G_TEXT, G_BOXTEXT, G_IMAGE, (G_USERDEF 24 unused), G_IBOX 25, G_BUTTON,
+   G_BOXCHAR, G_STRING, G_FTEXT, G_FBOXTEXT, G_ICON, G_TITLE 32. */
 enum Kind : unsigned short {
     wBox = 20, wText, wBoxText, wImage, wInvisible = 25, wButton, wBoxChar,
     wLabel, wEdit, wEditBox, wIcon, wTitle
 };
 
+/* Source form of ob_spec. value is the packed box word (G_BOX, G_IBOX, G_BOXCHAR) or an index into
+   images/icons. The other fields become a TEDINFO: font = te_font (3 system, 5 small), id = te_fontid,
+   justification = te_just (0 left, 1 right, 2 centre), length = te_txtlen, mask_length = te_tmplen. */
 struct Contents {
     uint32_t value{};
     const char *text{}, *mask{}, *validation{};
     short font{}, id{}, justification{}, colour{}, thickness{}, length{}, mask_length{};
 };
 
+/* One OBJECT as written in the .inc tables; next/head/tail are object indices (-1 = none). flags and state are
+   ob_flags and ob_state (bits in gem_tree.hpp); a box word packs character, frame thickness and colours
+   (see draw_box in gem_objects.c). */
 struct Widget {
     short next, head, tail;
     Kind kind;
@@ -44,6 +52,7 @@ constexpr Contents field(const char *text, short font, short alignment, short co
 #include "about.inc"
 #include "selector.inc"
 
+/* Big-endian BITBLK and ICONBLK, laid out byte for byte as on the ST (ob_spec points at them). */
 struct ImageBlock {
     be<const unsigned char *> pixels;
     be<short> stride, height, x, y, colour;
@@ -55,6 +64,7 @@ struct IconBlock {
 };
 static_assert(sizeof(ImageBlock) == 14 && sizeof(IconBlock) == 34);
 
+/* Turns an ASCII picture ('#' = set pixel, row after row) into a 1-plane bitmap, MSB first. */
 template<size_t Width, size_t Height, size_t Length>
 consteval auto pixels(const char (&rows)[Length])
 {
@@ -79,6 +89,7 @@ std::span<const Widget> definitions(gem::Library library)
 }
 } // namespace
 
+/* Copies text into a fixed 128-byte buffer that never moves, so the program can edit it in place. */
 char *gem::Resources::editable(std::string_view text)
 {
     auto &buffer = labels.emplace_back();
@@ -88,6 +99,7 @@ char *gem::Resources::editable(std::string_view text)
     return buffer.data();
 }
 
+/* Builds the OBJECT array of a library. A new tree starts at index 0 and after each LASTOB object. */
 gem::Resources::Resources(Library library)
 {
     const auto widgets = definitions(library);
@@ -123,13 +135,14 @@ gem::Resources::Resources(Library library)
         case wIcon:
             node.ob_spec = &icons[c.value];
             break;
-        default:
+        default: // G_TEXT, G_BOXTEXT, G_FTEXT, G_FBOXTEXT: TEDINFO, te_fontsize 0
             node.ob_spec = &fields.emplace_back(TEDINFO{
                 editable(c.text), editable(c.mask), editable(c.validation),
                 c.font, c.id, c.justification, c.colour, 0, c.thickness, c.length, c.mask_length});
             break;
         }
     }
+    // The about box carries texts that port_texts may replace (see port_texts.hpp).
     if (library == Library::about)
         for (auto &label : labels)
             port_texts_apply({reinterpret_cast<unsigned char *>(label.data()), label.size()});
@@ -146,6 +159,8 @@ std::deque<gem::Resources> libraries;
 gem::Resources *active{};
 }
 
+/* AES rsrc_load: maps the three resource files Creator loads to the built-in libraries. Each call makes a
+   new copy, and older copies stay alive because the program keeps pointers into them. */
 short rsrc_load(char *name)
 {
     if (!name)
@@ -162,6 +177,7 @@ short rsrc_load(char *name)
     return 1;
 }
 
+/* AES rsrc_gaddr: only type 0 (R_TREE) is supported; stores the ST address of the tree, or 0. */
 short rsrc_gaddr(short type, short index, void *address)
 {
     auto *tree = type == 0 && active ? active->tree(index) : nullptr;

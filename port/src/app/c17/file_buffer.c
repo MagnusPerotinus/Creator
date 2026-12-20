@@ -15,6 +15,8 @@ static void read_block(void)
 }
 
 /* 0x12D19C read_file_buffered */
+/* handle + handle_bias starts reading that file into the screen buffer; any other command returns the next
+   byte, or -1 at the end of the file. */
 short read_file_buffered(short command)
 {
     if (command > handle_bias) {
@@ -112,6 +114,9 @@ static short flush_file(void)
 }
 
 /* 0x12D0C0 write_file_byte */
+/* Commands: up to handle_bias, a byte to buffer; handle + handle_bias, start output to that file, buffered
+   in song memory behind object 1's header; flush_output, write the buffer out. The buffer ends at the loader's
+   memory limit: then full_buffer is returned and the next flush shows an alert first. */
 short write_file_byte(short command)
 {
     if (command <= handle_bias) {

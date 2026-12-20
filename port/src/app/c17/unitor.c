@@ -2,6 +2,14 @@
    Midiws takes a last byte index. The loader hook takes one signed byte. */
 #include "song_panel.h"
 
+/* stopped_code, moving_code, locate_code: command byte of the Unitor position
+   message; sync_*: the matching byte of the sync accessory message.
+   cycle_prefix: ST address of the sysex sent before the cycle messages.
+   extension_call: XBIOS opcode whose call 2 reads and call 1 sets the output
+   state around a command. link_flags: byte offset in the block at st_loader_f8_ptr.
+   set_bit, clear_bit: send_unitor_command codes from 64 switch an output on, from
+   128 off; the code minus the base is the output number (six per sysex group).
+   toggle_position, cancel_position: further send_unitor_command codes. */
 enum {
     data_start = 7, digits = 6, nibble_bits = 4, nibble_mask = 15, end_sysex = 0xf7,
     position_limit = 0xfff00, reference_lead = 4000, time_bytes = 10, format_factor = 32,
@@ -188,6 +196,10 @@ static void stop_position(void)
     }
 }
 
+/* Send the Unitor and sync accessory messages for a send_unitor_command code.
+   2 sends the message used when a cycle starts and 3 the one used when it ends;
+   0 sends the latter plus 11 12 / 53. 1 sends the start message, or with cycle on
+   a play position at the left locator. */
 static void transport_command(short command)
 {
     enum {
@@ -258,7 +270,10 @@ static void transport_command(short command)
     }
 }
 
-/* 0x11CF1A send_unitor_command */
+/* 0x11CF1A send_unitor_command
+   With a Unitor active, send command on the click port with the loader's link
+   flags forced on, then restore port, flags and output state. Returns 0 when no
+   Unitor is in use. */
 short send_unitor_command(short command)
 {
     if (!st_word(st_unitor_word))

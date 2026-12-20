@@ -1,7 +1,7 @@
 /* The ST's sound chip (YM2149, 0xFF8800) as far as the loader uses it: the click of the metronome
-   and of tempo following. The loader sets it up once (FUN_000439F4: tone A on, its volume from the envelope,
-   envelope period 0x180, shape 3 = one fall and silence) and then clicks by writing the tone period
-   (register 0) and the envelope shape 0 (register 13), which starts the envelope again: a short tone that
+   and of tempo following. The loader sets it up once (FUN_000439F4, sound_chip_setup: tone A on, its volume
+   from the envelope, envelope period 0x180, shape 3 = one fall and silence) and then clicks by writing the
+   tone period (register 0) and the envelope shape 0 (register 13), which starts the envelope again: a short tone that
    dies away in about 49 ms. Periods: 0x3B metronome (2.1 kHz), 0x2B tempo following (2.9 kHz), 0x1B note
    steps (4.6 kHz).
 

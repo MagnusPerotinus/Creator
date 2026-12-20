@@ -125,9 +125,11 @@ private:
         }
     }
 
+    /* menuclick: point at the title, then the item, then click it; each step waits until the AES
+       (script_wait.c) reports that it got there, and any other outcome ends the run with exit code 1. */
     void click_menu(std::istringstream &words)
     {
-        constexpr int title_y = 8;
+        constexpr int title_y = 8;                  /* a row inside the menu bar */
         int title_x = 0;
         int item = 0;
         std::string option;
@@ -157,6 +159,8 @@ private:
         log_note("script: {} menu item {}", mode == script_disabled ? "disabled" : "selected", item);
     }
 
+    /* startup, menuwait, loadsong, savesong: start the operation and answer what the program asks for
+       (close the NOTEPAD, confirm the backup) until script_wait reports it ready. */
     void run_synchronized(const std::string &command, std::istringstream &words)
     {
         script_operation operation = script_startup;
@@ -193,9 +197,9 @@ private:
             aes_request_menu(item.c_str());
             input_wake();
         }
-        constexpr int exit_x = 527;
+        constexpr int exit_x = 527;                 /* where the script clicks to close the NOTEPAD */
         constexpr int exit_y = 353;
-        constexpr int return_key = 0x1C0D;
+        constexpr int return_key = 0x1C0D;          /* scan code 0x1C, ASCII CR */
         const char *error = nullptr;
         for (;;) {
             switch (script_wait(timeout_ms, &error)) {

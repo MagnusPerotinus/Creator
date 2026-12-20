@@ -4,6 +4,10 @@
 #include "song_panel.h"
 #include <string.h>
 
+/* file_name_offset: object header offset of a track name (svc_15). file_stop: main tree stop button.
+   file_banner: update_file_menu_texts code (as menu_text in playback.c). channel_parameter: track
+   parameter 3. file_sync_object: object 5, the sync reference track; file_settings_object:
+   object 7, the song parameters. file_screen: st_screen_flags_word while a file page is shown. */
 enum {
     mask_prefix = 3, file_screen = 16, first_channel_index = 8, handle_bias = 10000, flush_output = 20000,
     file_object_limit = 0x650, file_tracks = 16, file_name_offset = 22,

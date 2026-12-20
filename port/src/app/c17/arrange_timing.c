@@ -1,9 +1,11 @@
 /* Translate between song ticks, pattern time and the four Arrange columns. */
 #include "arrange_commands.h"
 
+/* first_column_slot: play slot 1 plays track 1 of column 0; column c's tracks start at slot 1 + 16 * c. */
 enum { object_limit = 0x650, first_column_slot = 1, error_left = 200, error_top = 100 };
 
-/* 0x10B2E6 find_arrange_offset_for_pattern */
+/* 0x10B2E6 find_arrange_offset_for_pattern: in Arrange mode, for the last entry of the pattern that
+   starts by `tick_limit`, its position from bar 1 minus its entry offset; else 0. */
 long find_arrange_offset_for_pattern(short pattern_index, long tick_limit)
 {
     if (!song_header_get(arrange_setting))
@@ -38,7 +40,7 @@ long recorded_track_arrange_offset(short object, long tick_limit)
     return find_arrange_offset_for_pattern(pattern, tick_limit);
 }
 
-/* 0x10B3E8 arrange_column_slot */
+/* 0x10B3E8 arrange_column_slot: the first play slot of the column that plays the pattern (0: none). */
 short arrange_column_slot(short pattern_index)
 {
     if (!song_header_get(arrange_setting))

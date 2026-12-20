@@ -7,6 +7,9 @@
 
 #include <string.h>
 
+/* Groove page layout: one byte per candidate slot in each row of eight. Row 0 holds the
+   input grid, then segment length index, preference, minimum notes, capture window and output
+   grid; bytes 48 and 49 are the repeat bonus and the "quantize to input first" flag. */
 enum {
     candidates = 8,
     segment_row = 8,
@@ -16,27 +19,30 @@ enum {
     output_row = 40,
     repeat_bonus = 48,
     apply_input = 49,
-    disabled = 10,
+    disabled = 10,          /* grid value of an unused slot (output: same as input) */
     max_segment = 4,
     max_preference = 12,
     max_depth = 15,
-    path_end = 99,
-    quarter = 192,
-    too_few_notes = 10000,
+    path_end = 99,          /* terminator of a slot path */
+    quarter = 192,          /* ticks per quarter note */
+    too_few_notes = 10000,  /* cost penalty when a segment has fewer notes than its minimum */
     repeat_scale = 20,
-    column_break = 580,
-    display_delay = 1800,
+    column_break = 580,     /* pixel column where the display wraps to a second line */
+    display_delay = 1800,   /* mouse polls before scrolling on; a button press skips the wait */
     default_preference = 5,
     row_height = 40,
     bar_height = 38,
+    /* draw_parameter_field formats: small_font (0x4000) with grid denominator (0x0e),
+       format 3 and the groove label format 4. */
     grid_format = 0x400e,
     score_format = 0x4003,
     overflow_format = 0x4004,
     score_offset = 10,
     overflow_offset = 30,
-    first_groove = 11,
+    first_groove = 11,      /* track parameter 4 values from 11 select groove page value - 11 */
     work_bytes = 4000,
-    slot_dialog = 27,
+    slot_dialog = 27,       /* resource tree of the groove quantize dialog */
+    /* Field descriptor offsets in st_slot_rows_words for the source and result list rows. */
     row_descriptor = 0x76 * 2,
     result_descriptor = 0x7e * 2
 };
@@ -67,6 +73,8 @@ static short span(int slot)
     return (short)be_read16(atari_mem + st_grid_ticks_word + *segment * 2);
 }
 
+/* Cost of quantizing one segment with a slot: the note score weighted by preference, less a bonus
+   for repeating the previous slot, plus a penalty when too few notes were found. */
 static long segment_cost(int slot, short previous)
 {
     long notes = st_long(st_note_count_long);
@@ -84,7 +92,8 @@ static long segment_cost(int slot, short previous)
     return cost;
 }
 
-/* 0x12A200 quantize_segment */
+/* 0x12A200 quantize_segment
+   Recursively tries every slot sequence that fills start..end and keeps the cheapest path. */
 void quantize_segment(long cost, long start, long end, void *event, short previous)
 {
     short depth = st_word(st_slot_depth_word);
@@ -180,7 +189,8 @@ static void display_grid(long start, short grid, void *event)
     }
 }
 
-/* 0x12A3D6 find_quantize_path */
+/* 0x12A3D6 find_quantize_path
+   Replays a chosen slot path, quantizing the notes for real; returns the next unprocessed event. */
 void *find_quantize_path(long start, long end, void *event, void *path)
 {
     const unsigned char *slots = path;
@@ -212,6 +222,8 @@ void *find_quantize_path(long start, long end, void *event, void *path)
     return event;
 }
 
+/* Quantizes the whole list one quarter note at a time. When a quarter's path does not move past
+   the first note, the next quarter is tried once before giving up. */
 static void apply_slots(void *event)
 {
     long end = quarter;
@@ -260,6 +272,7 @@ void quantize_in_slots(short object, short display, short slot)
     short width = st_word(st_list_header_word);
     st_put_word(st_slot_display_word, display);
     if (display) {
+        /* Object 4 of the dialog is the list area. */
         object_rectangle(4, st_cell_pointer(st_page_tree_ptr), atari_mem + st_list_x_word,
                          (long)st_address(atari_mem + st_list_y_word), (long)st_address(atari_mem + st_list_width_word),
                          (long)st_address(atari_mem + st_list_height_word));

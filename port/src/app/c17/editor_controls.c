@@ -3,6 +3,9 @@
 #include "services.h"
 #include "editor_input.h"
 
+/* xor_mode/replace_mode: vswr_mode MD_XOR and MD_REPLACE; checked/disabled: GEM ob_state bits.
+   The *_button and *_option values are objects of the editor tree, the *_key values the scan codes
+   (high byte) they stand for: Return 0x1C, A 0x1E and the ISO key 0x60. */
 enum {
     xor_mode = 3,
     replace_mode = 1,
@@ -12,8 +15,8 @@ enum {
     disabled = 8,
     extension_button = 0x11,
     filter_changed = 999,
-    pseudo_filter = 8,
-    status_step = 16,
+    pseudo_filter = 8,              /* filter index of the pseudo events, status 0x70 */
+    status_step = 16,               /* filter index n stands for status 0x80 + 16 * n */
     pseudo = 0x70,
     cursor_button = 0x14,
     down_button,
@@ -35,7 +38,7 @@ enum {
     matrix_a_key = 0x1e00,
     matrix_extra_key = 0x6000,
     refresh_after_undo = 0x40,
-    edit_finished = 0xb00
+    edit_finished = 0xb00           /* word to 0x4A038: byte 0x0B, the play routine relocates */
 };
 
 /* 0x10D468 update_preview_request */
@@ -161,7 +164,8 @@ void set_editor_filter_button(short filter_index, short new_state)
     }
 }
 
-/* 0x10DC2E handle_editor_filter_click */
+/* 0x10DC2E handle_editor_filter_click: a click toggles the event type's filter; dragging the button
+   into the list inserts a new event of that type (or a text event) there instead. */
 short handle_editor_filter_click(short item_index)
 {
     short index = 0;
@@ -187,6 +191,7 @@ short handle_editor_filter_click(short item_index)
     return insert_event_from_editor_button(status);
 }
 
+/* One row up or down, or 30 rows (follow_limit) for a larger step; a negative step reverses. */
 static void move_rows(bool forward, int step)
 {
     if (step < 0) {
@@ -211,6 +216,8 @@ static void move_rows(bool forward, int step)
     set_decoded(st_step_mode_ptr, 1);
 }
 
+/* Undo through the loader's key table (the Undo key's code); with both_buttons (Shift+Undo, see
+   editor_keys.c) the whole object is reloaded into the editor. */
 static void undo_editor_change(short step)
 {
     if (st_word(st_object_state_word) != 1)
@@ -233,6 +240,7 @@ void handle_editor_row_action(short item, short step)
 {
     switch (item) {
     case cursor_button:
+        /* Right button scrubs, left button drags the cursor, until both are released. */
         do {
             if (st_word(st_mouse_buttons_word) == 2)
                 scrub_from_editor_cursor();

@@ -3,6 +3,8 @@
 #include "parameter.h"
 #include <string.h>
 
+/* Formats up to st_format_limit_word go to primary() (0x50..0x9f are label tables), formats up
+   to 0x1ff to extended(); higher formats carry the flag bits handled by decorated(). */
 enum {
     range_bar = 0x28,
     level_bar = 0x2a,
@@ -13,12 +15,13 @@ enum {
     channel_mask_field = 0x4e,
     text_pointer = 0xbe,
     name_pointer = 0xbf,
+    /* 200..204: set a GEM object's state from the value and redraw it. */
     selection_state = 0xc8,
     disabled_state = 0xc9,
     checked_state = 0xca,
     redraw_state = 0xcb,
     enabled_state = 0xcc,
-    padded_name = 0xd2,
+    padded_name = 0xd2,     /* entry of a name table, padded with spaces to field.baseline characters */
     row_index = 0x100,
     page_number = 0x101,
     small_index = 0x102,
@@ -54,7 +57,7 @@ enum {
     negative_transform_result = 0x116c,
     transform_names = 6,
     index_left = 20,
-    row_choice = 0x80,
+    row_choice = 0x80,      /* flag in a settings row: the value is a two-way choice, not a number */
     row_column = 5,
     row_bottom = 10,
     hundreds = 100,
@@ -73,28 +76,31 @@ enum {
     small_font_raise = 6,
     after_choices = 0xa0,
     last_extended = 0x1ff,
-    bar_overlay = 0x200,
-    special_value = 0x800,
-    small_font = 0x4000,
-    small_character = 0x401a,
-    negative_length = 0x846,
-    transform_position = 0x848,
+    /* Format flag bits above 0x1ff. */
+    bar_overlay = 0x200,        /* draw the value, then a vertical level bar */
+    special_value = 0x800,      /* negative values name a transform (or a length key) */
+    small_font = 0x4000,        /* draw the low 12 bits' format in the small font */
+    small_character = 0x401a,  /* small_font | character_format */
+    negative_length = 0x846,    /* special_value | length_format */
+    transform_position = 0x848, /* special_value | short_position_format */
     transform_name = 0xa2,
     value_mask = 0xfff,
-    signal_start = 0xf0,
+    signal_start = 0xf0,        /* status bytes from 0xF0 (system messages) have no channel */
+    /* Per-row flags at 0x40E in the settings row block, 16 bytes per row. */
     row_flags = 0x40e,
     row_bytes = 16,
     centered_width = 24,
     choice_width = 31,
+    /* Resource text keys for find_text at ST 0x1317FE and 0x131801. */
     key_invalid_note = 0x317fe,
     key_low_status = 0x31801,
-    drum_note_names = 0xc58,
-    label_padding = 0x3160e,
+    drum_note_names = 0xc58,    /* offset of the drum note names in the settings object (svc_15) */
+    label_padding = 0x3160e,    /* text whose second byte is st_format_pad_byte (0x3160F) */
     maximum_name = 28,
-    bar_maximum = 127,
+    bar_maximum = 127,          /* horizontal bar length limit in pixels */
     bar_start_limit = 124,
     bar_style = -32768,
-    frame_shift = 7,
+    frame_shift = 7,            /* level bars scale a 0..127 value: inset * value >> 7 */
     inactive_result = 0x1370,
     tempo_factor = 10000
 };
@@ -167,6 +173,8 @@ static short draw_object_state(struct parameter field)
                      st_word(st_clip_width_word), st_word(st_clip_height_word));
 }
 
+/* Draws a name at the GEM object field.item. A non-negative field.left selects an entry of the
+   pointer table in value, falling back to earlier entries while the name is empty. */
 static short object_name(struct parameter field)
 {
     const unsigned char *name = st_pointer((uint32_t)field.value);
@@ -199,6 +207,7 @@ static void rectangle(short left, short top, short right, short bottom)
     vr_recfl(st_word(st_vdi_word), points);
 }
 
+/* Draws a bar from value to value + context, in ticks divided by 8 (16 at double rate). */
 static short horizontal_bar(struct parameter field)
 {
     int shift = decoded(st_double_rate_ptr) ? 4 : 3;
@@ -213,6 +222,7 @@ static short horizontal_bar(struct parameter field)
     return 0;
 }
 
+/* Draws a level bar above the minimum in st_draw_format_word; a nonzero value is at least 1 pixel. */
 static short vertical_bar(struct parameter field)
 {
     short height = st_word(st_field_height_word);
@@ -243,6 +253,7 @@ static short vertical_bar(struct parameter field)
     return vsf_color(st_word(st_vdi_word), 1);
 }
 
+/* Draws a signed fixed-point value: value / 10000, a point, then digits of the remainder. */
 static short tempo_value(struct parameter field)
 {
     long value = field.value < 0 ? (long)(0u - (uint32_t)field.value) : field.value;
@@ -293,6 +304,7 @@ static short primary(struct parameter field)
     }
 }
 
+/* Draws the 1-based row number (page index + 1) to the left of the field, boxed when value is set. */
 static short indexed_value(struct parameter field)
 {
     short saved = st_word(st_boxed_text_word);
@@ -371,6 +383,7 @@ static short extended(struct parameter field)
         field_digits(field, -small_index_left, value, 2);
         return set_font_normal();
     case optional_channel:
+        /* 0 = blank, 1 = "VAL", 2.. = channel labels from 0. */
         if (!value)
             return field_text(field, atari_mem + st_field_space_text + 1);
         if (value == 1)
@@ -378,6 +391,7 @@ static short extended(struct parameter field)
         field.value -= 2;
         return draw_channel_label(field);
     case status_channel:
+        /* A MIDI status byte: channel number on the right, message type label from the high nibble. */
         field_number(field, status_spacing, field.value < signal_start ? (short)((value & channel_bits) + 1) : 0, 3);
         field.value >>= 4;
         return draw_status_label(field);
@@ -409,6 +423,7 @@ static short extended(struct parameter field)
             return draw_text_from_resource(field.left, field.baseline, atari_mem + key_low_status);
         return draw_status_label(field);
     case letter_suffix:
+        /* 1 = 'a', 2 = 'b', ...; 0 is a blank. */
         atari_mem[st_format_pad_byte] = field.value ? (unsigned char)(value + '`') : ' ';
         return field_text(field, atari_mem + label_padding);
     case power_of_two:

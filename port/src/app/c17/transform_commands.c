@@ -5,6 +5,14 @@
 #include "transform_rule.h"
 #include <string.h>
 
+/* *_column: event editor columns; also the transform mode that keeps that
+   column's value from the cursor event (default_mode keeps none).
+   key_delay, key_repeat: Kbrate values. reset_page, use_event, use_delete: dialog
+   buttons handled by initialize_transform_dialog, which returns refresh_page to
+   redraw the page. page_selector .. map_button: field numbers of the Transform page
+   (set_objects_hidden takes field numbers). rule_offset: byte offset of the rule
+   pages in object 7. rule_dialog, range_dialog: resource trees. enter: Return key
+   result. apply_range .. all_tracks: dialog buttons. */
 enum {
     channel_field = 3,
     channel_column = 2,
@@ -67,6 +75,7 @@ enum {
     tracks_per_pattern = 16
 };
 
+/* Set a condition to the single value [value, value + 1) and its output to value. */
 static void seed_field(unsigned char *rule, int low, int output, short value)
 {
     rule[low] = (unsigned char)value;
@@ -74,7 +83,9 @@ static void seed_field(unsigned char *rule, int low, int output, short value)
     be_write16(rule + output, (uint16_t)value);
 }
 
-/* 0x10D35A init_transform_from_event */
+/* 0x10D35A init_transform_from_event
+   Fill a transform rule that matches the event under the editor cursor (or any
+   note-on). Outputs outside the chosen column keep each event's own value. */
 void init_transform_from_event(short transform_mode, void *settings)
 {
     unsigned char *rule = settings;

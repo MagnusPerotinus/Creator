@@ -22,8 +22,8 @@ enum {
     name_offset = 22,
     /* The eight-byte *EXTRACT label follows the three-byte g6 alert key. */
     extract_label = st_split_occupied_byte + 3,
-    first_row = 0x40,
-    editing = 0x100,
+    first_row = 0x40,           /* added to a row, redraw_track_list_rows reselects it even if unchanged */
+    editing = 0x100,            /* st_relocate_ptr values during and after an edit */
     edit_finished = 0xb00
 };
 
@@ -78,7 +78,9 @@ void channel_mask_set(short channel, short enabled)
     st_put_word(bank, (int)(enabled ? mask | bit : mask & ~bit));
 }
 
-/* 0x11E54C clear_track_channel */
+/* 0x11E54C clear_track_channel
+   Keep only the port bits of the channel byte. A negative object copies them
+   from object 1 into object -object. */
 long clear_track_channel(short object)
 {
     short source = object < 0 ? 1 : object;
@@ -88,7 +90,9 @@ long clear_track_channel(short object)
     return channel_field; /* D0 after track_parameter_set */
 }
 
-/* 0x10B660 delete_events_of_channel */
+/* 0x10B660 delete_events_of_channel
+   Values below 16 are a channel and match any status on it; others match a
+   whole status byte. */
 void delete_events_of_channel(short object, short channel_or_status, short compact)
 {
     if (object_edit_phase(1, 0, object))
@@ -201,7 +205,9 @@ void split_channel_to_track(short source, short destination, short channel)
     reapply_track_loop_length(destination);
 }
 
-/* 0x1078EA split_channel_command */
+/* 0x1078EA split_channel_command
+   Split each MIDI channel of the selected track into the bank's track of the
+   same number, skipping the source row and occupied tracks. */
 void split_channel_command(void)
 {
     if (check_edit_allowed())
@@ -236,6 +242,7 @@ void split_channel_command(void)
 /* 0x1079DA split_channels_to_tracks_command */
 void split_channels_to_tracks_command(void)
 {
+    /* split_dialog: resource tree; enter: Return key result; apply: Apply button. */
     enum { split_dialog = 15, enter = -99, apply = 6, field_count = 5 };
     if (check_edit_allowed())
         return;

@@ -22,7 +22,8 @@ add_test(NAME runtime_check COMMAND runtime_check)
 
 add_executable(c17_check c17_check.c editor_fixture.c $<TARGET_OBJECTS:creator_memory>)
 target_link_libraries(c17_check creator_helpers creator_runtime)
-# Both editor checks use the same fixture boundary.
+# Both editor checks use the same fixture boundary. Every line of editor_fixture.h that names a
+# __wrap_ symbol adds a -Wl,--wrap option for it, so the header's comments avoid that prefix.
 set(fixture_header "${CMAKE_CURRENT_SOURCE_DIR}/editor_fixture.h")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${fixture_header}")
 file(STRINGS "${fixture_header}" fixture_wrappers REGEX "__wrap_[a-zA-Z0-9_]+")

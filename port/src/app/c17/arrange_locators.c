@@ -1,6 +1,8 @@
 /* Stored locators include pre-roll. The right edge is inclusive. */
 #include "arrange_commands.h"
 
+/* locator_slots stored locator pairs follow the current ones in the song header; invalid_slot is
+   the error code put in the loader status word; a length >= open_length counts as an open end. */
 enum { locator_slots = 9, invalid_slot = 0x1f, open_length = 0xbb800 };
 
 static long pre_roll(void)
@@ -59,7 +61,8 @@ void store_recall_locators(short store, short index)
     redraw_locators_and_apply_transport();
 }
 
-/* 0x115D0C sync_locators_to_editor_cursor */
+/* 0x115D0C sync_locators_to_editor_cursor: while the editor plays in step mode, put the locators
+   around the bar at the cursor event (at least one bar past the song position). */
 void sync_locators_to_editor_cursor(void)
 {
     if (st_word(st_editor_open_word) != 1 || !decoded(st_run_ptr) || !decoded(st_step_mode_ptr) ||

@@ -3,16 +3,17 @@
 #include "pattern_panel.h"
 
 enum {
-    overview_dialog = 24,
-    first_item = 3,
+    overview_dialog = 24,     /* resource tree of the pattern overview dialog */
+    first_item = 3,           /* GEM object of the first of the five pattern columns */
     overview_columns = 5,
     patterns_per_column = 20,
     last_pattern = 99,
-    has_tracks = 0x40,
+    has_tracks = 0x40,        /* flag bit: a track of the pattern holds data; bits 0-3 = arrange columns A-D */
     name_left = 24,
     column_left = 94,
     column_labels = st_slot_fields_words + 0x134,
-    edit_pattern_base = 30000,
+    edit_pattern_base = 30000, /* edit_list_event_value is passed 30000 + pattern */
+    /* st_screen_flags_word results: pattern selected, pattern selected and edited. */
     selected_page = 5,
     edited_page = 7
 };
@@ -66,6 +67,7 @@ short refresh_pattern_overview(void)
     return 0;
 }
 
+/* Builds one flag byte per pattern: has_tracks, plus a bit for each arrange column that uses it. */
 static void collect_patterns(unsigned char *flags)
 {
     short object = first_track;
@@ -103,7 +105,9 @@ void show_pattern_overview(void)
         if (pattern > last_pattern)
             pattern = last_pattern;
         select_pattern(pattern, silent_selection);
+        /* Button mask 2 is the right button. */
         if (st_word(st_initial_buttons_word) != 2 || st_word(st_editor_open_word)) {
+            /* With a modifier key held, the pattern goes to edit_list_event_value. */
             if (st_word(st_event_keys_word) && !st_word(st_editor_open_word)) {
                 edit_list_event_value((short)(edit_pattern_base + pattern));
                 st_put_word(st_screen_flags_word, edited_page);

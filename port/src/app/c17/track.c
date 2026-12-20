@@ -6,15 +6,15 @@
 #include "track_settings.h"
 
 enum {
-    song_byte_start = 0x60,
+    song_byte_start = 0x60,     /* song header: words below, bytes from here, longs from song_long_start */
     song_long_start = 0x379,
-    object_directory = 0x400,
-    header_size = 44,
-    first_word = 14,
+    object_directory = 0x400,   /* table of object offsets from the song base, four bytes each */
+    header_size = 44,           /* bytes of an object (track) header before its events */
+    first_word = 14,            /* track parameters below this offset are bytes, from it words */
     name_start = 22,
     name_end = 31,
     arrangement_object = 3,
-    arrangement_status = 0x42,
+    arrangement_status = 0x42,  /* loader status codes: arrangement header copied, protected swap */
     invalid_swap = 0x27,
     channel_field = 3,
     quantize_field = 4,
@@ -232,7 +232,9 @@ static bool outside_key_range(int status, const unsigned char *block)
     return key < (int16_t)be_read16(block + edit_low) || key > (int16_t)be_read16(block + edit_high);
 }
 
-/* 0x108F8E apply_track_parameters_to_event */
+/* 0x108F8E apply_track_parameters_to_event
+   Apply the enabled delay, channel, key limits, velocity scale and offset and
+   port reset to the decoded event and write it back. */
 void apply_track_parameters_to_event(void *settings)
 {
     const unsigned char *block = settings;

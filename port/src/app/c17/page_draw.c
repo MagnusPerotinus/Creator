@@ -3,18 +3,18 @@
 #include "page_focus.h"
 
 enum {
-    all_cells = -1,
-    active_tree = -1,
+    all_cells = -1,         /* draw every cell of a repeated field */
+    active_tree = -1,       /* draw_field_page tree argument: repaint the installed page */
     frame_buffer_bytes = 20,
-    state_offset = 10,
-    state_mask = 15,
+    state_offset = 10,      /* ob_state in a 24-byte GEM OBJECT */
+    state_mask = 15,        /* SELECTED | CROSSED | CHECKED | DISABLED */
     format_byte = 0xff,
-    button_format = 200,
+    button_format = 200,    /* formats from 200 up draw a GEM button's state, not a value */
     checked_button = 201,
-    inverted_button = 204,
-    tall_row = 17,
+    inverted_button = 204,  /* like checked_button, but selected while the value is 0 */
+    tall_row = 17,          /* row height of a vertical cell field in high resolution */
     short_row = 9,
-    user_line_style = 7
+    user_line_style = 7     /* VDI USERLINE, the dotted style set by set_default_fill_style */
 };
 
 struct page_style {
@@ -46,7 +46,9 @@ static void render(long value, short format, const struct page_cursor *box, void
     draw_parameter_field(value, format, box->left, box->baseline, (long)st_address(tree), box->item);
 }
 
-/* 0x100ED0 set_fill_style */
+/* 0x100ED0 set_fill_style
+   Fills a rectangle with pattern style 1, then restores style 4 (set_default_fill_style).
+   draw_item uses it to shade fields whose GEM object is hidden. */
 void set_fill_style(short left, short baseline, short width, short height)
 {
     vsf_style(st_word(st_vdi_word), 1);
@@ -60,13 +62,15 @@ void draw_dialog_value_field(short field_index)
     void *tree = st_cell_pointer(st_page_tree_ptr);
     unsigned char *field = page_descriptor(field_index);
     struct page_cursor box = object_cursor(tree, field_index, descriptor_word(field, field_item));
+    /* Layout 2 outlines a group's children even when no dialog is active. */
     if (dialog_style().outline || st_word(st_dialog_layout_word) == 2)
         outline(&box);
     long value = read_field_value(field, st_cell_pointer(st_page_data_long));
     render(value, descriptor_word(field, field_format), &box, tree);
 }
 
-/* 0x101626 draw_page_parameter_value */
+/* 0x101626 draw_page_parameter_value
+   Redraws one cell of a repeated field with the page index set to that cell. */
 void draw_page_parameter_value(short field_index, short cell)
 {
     unsigned char *field = page_descriptor(field_index);
@@ -83,7 +87,8 @@ void draw_page_parameter_value(short field_index, short cell)
     st_put_word(st_page_index_word, previous);
 }
 
-/* 0x1016CC draw_page_field */
+/* 0x1016CC draw_page_field
+   Draws a horizontal cell field: one cell, or with cell < 0 every cell up to the object's right edge. */
 void draw_page_field(short field_index, short cell)
 {
     void *tree = st_cell_pointer(st_page_tree_ptr);
@@ -116,7 +121,9 @@ void draw_page_field(short field_index, short cell)
     st_put_word(st_page_index_word, previous);
 }
 
-/* 0x101400 draw_field_page_item */
+/* 0x101400 draw_field_page_item
+   Draws a field group: shows its target subtree over the source object, draws all children or
+   only child draw_mode, then hides the subtree again. */
 short draw_field_page_item(short field_index, short draw_mode)
 {
     unsigned char *group = page_descriptor(field_index);
@@ -124,6 +131,7 @@ short draw_field_page_item(short field_index, short draw_mode)
     object_unhide(target, st_cell_pointer(st_page_tree_ptr));
     short previous = st_word(st_data_offset_word);
     prepare_field_page_item(field_index);
+    /* A negative item number makes fill_object_rectangle clear that object's rectangle. */
     if (st_word(st_page_hidden_word) && st_word(st_dialog_active_word))
         fill_object_rectangle((short)-descriptor_word(group, field_item), 0, 0, 0);
 
@@ -179,6 +187,7 @@ static void draw_column(struct page_cursor box, void *tree, unsigned char *field
     } while (step > 0 && box.baseline < bottom);
 }
 
+/* While a dialog is active, a button is only redrawn when its GEM state disagrees with the value. */
 static void draw_button_state(long value, short format, const struct page_cursor *box, void *tree)
 {
     if (st_word(st_dialog_active_word)) {
@@ -232,6 +241,7 @@ static void draw_item(void *tree, void *fields, uint32_t data, short index, shor
     }
 }
 
+/* Runs the page's layout hook, if enabled, with st_page_values_word cleared during the call. */
 static void update_layout(void)
 {
     if (!st_word(st_page_layout_word))
@@ -243,7 +253,8 @@ static void update_layout(void)
     st_put_word(st_page_values_word, 1);
 }
 
-/* 0x101002 draw_field_page */
+/* 0x101002 draw_field_page
+   Draws the fields of a page; high:low is the ST address of the page data. */
 void draw_field_page(long tree, short count, long fields, short high, short low, short index)
 {
     short previous_offset = st_word(st_data_offset_word);

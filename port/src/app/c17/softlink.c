@@ -2,6 +2,9 @@
    a separate block containing the tick and signature arguments. */
 #include "song_panel.h"
 
+/* request_offset: command word in the link state block; beats/unit_argument: byte offsets in the
+   argument block. preview_mode, reload_mode: refresh_working_object_in_editor modes.
+   deleted_signature: word written over the head of a removed signature change. */
 enum {
     request_offset = 2, beats_argument = 6, unit_argument = 10,
     preview_mode = 0x80, reload_mode = 0x45, deleted_signature = 0x7f00
@@ -48,7 +51,8 @@ static void insert_link_signature(bool alternate)
     redraw_editor();
 }
 
-/* 0x1106F0 handle_softlink_command */
+/* 0x1106F0 handle_softlink_command
+   Follows a change of the previewed object, then runs the pending SoftLink request. */
 void handle_softlink_command(void)
 {
     short preview = decoded(st_preview_object_ptr);

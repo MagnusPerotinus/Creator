@@ -1,6 +1,11 @@
 /* Remote commands, MIDI panel transforms and repeated transport clicks. */
 #include "midi_panel.h"
 
+/* remote_count: remote keys, mapped to main page buttons by st_remote_buttons_word.
+   controller: transform selector used for panel controllers. output_rows,
+   limit_rows, input_rows, fixed_input: byte offsets of tables in object 7 (one
+   row_stride row per panel page). first_output .. input_field: panel field
+   numbers bound to those tables. last_click: transport click counter wraps after it. */
 enum {
     remote_count = 11, controller = 7, output_rows = 0x1310, limit_rows = 0x1710,
     input_rows = 0x1b10, row_stride = 256, input_stride = 64, fixed_input = 0x1b20,
@@ -18,7 +23,9 @@ void dispatch_remote_note_command(void)
         main_button_command((short)be_read16(atari_mem + st_remote_buttons_word + 2 * key));
 }
 
-/* 0x117D2A capture_midi_panel_transform */
+/* 0x117D2A capture_midi_panel_transform
+   With the right button held, the song range played while it is held becomes the
+   range; after confirmation the panel's current setting is applied to it. */
 void capture_midi_panel_transform(void)
 {
     short item = st_word(st_selected_page_word);
@@ -79,7 +86,8 @@ void set_up_object7_tables(void)
     bind_panel_field(input_field, page < 0 ? fixed_input : input);
 }
 
-/* 0x11CB74 transport_click_loop */
+/* 0x11CB74 transport_click_loop
+   Repeat the main page button under the mouse while a button is held. */
 void transport_click_loop(void)
 {
     for (;;) {

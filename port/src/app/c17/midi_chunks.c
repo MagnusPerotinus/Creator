@@ -17,6 +17,7 @@ void read_midi_header(long length)
     if (!read_file_bytes(count, header) || (length > count && !skip_file_bytes(length - count)))
         return;
     short division = (short)be_read16(header + 4);
+    /* A negative division is SMPTE timing, which is reported as an unsupported format. */
     short format = division < 0 ? unsupported_division : (short)be_read16(header);
     st_put_word(st_midi_file_format_word, format);
     st_put_word(st_midi_file_track_count_word, be_read16(header + 2));

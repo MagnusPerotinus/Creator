@@ -32,15 +32,15 @@ void screen_song_saved();
 namespace {
 
 /* GEMDOS error codes */
-constexpr long file_not_found = -33;
-constexpr long path_not_found = -34;
-constexpr long access_denied = -36;
-constexpr long bad_handle = -37;
-constexpr long range_error = -64;
+constexpr long file_not_found = -33;              /* EFILNF */
+constexpr long path_not_found = -34;              /* EPTHNF */
+constexpr long access_denied = -36;               /* EACCDN */
+constexpr long bad_handle = -37;                  /* EIHNDL */
+constexpr long range_error = -64;                 /* ERANGE */
 
-constexpr int handle_offset = 16;                 /* GEMDOS handles above the standard ones 0-5 */
-constexpr short drive_c = 2;
-constexpr long drives_a_and_c = 0x5;
+constexpr int handle_offset = 16;                 /* GEMDOS handles above the standard ones 0-5: CRT handle + 16 */
+constexpr short drive_c = 2;                      /* drive numbers: 0 = A, 2 = C */
+constexpr long drives_a_and_c = 0x5;              /* Dsetdrv's drive bit map: bits 0 (A) and 2 (C) */
 constexpr unsigned mode_mask = 3;                 /* Fopen: 0 read, 1 write, 2 both */
 
 struct GemdosState {
@@ -242,6 +242,7 @@ long Fseek(long offset, short handle, short seekmode)
     if (!is_file_handle(handle)) {
         return bad_handle;
     }
+    /* seekmode 0 from the start, 1 from the current position, 2 from the end */
     const long position = _lseek(handle - handle_offset, offset, seekmode == 1 ? SEEK_CUR : seekmode == 2 ? SEEK_END : SEEK_SET);
     return position < 0 ? range_error : position;
 }
@@ -266,6 +267,7 @@ void Fsetdta(void *dta)
     gemdos().disk_transfer_area = static_cast<unsigned char *>(dta);
 }
 
+/* Only the first match is reported (the program never calls Fsnext); the attribute mask is ignored. */
 short Fsfirst(const char *fspec, short /*attribs*/)
 {
     constexpr std::size_t dta_size = 44;
@@ -335,8 +337,8 @@ short Dfree(void *buf, short /*drive*/)
 
 long Pexec(short mode, char *fname, void * /*cmdline*/, void * /*env*/)
 {
-    // The C17 driver handshake passes the result of mode 3 back to
-    // mode 4. WinMM already supplies MIDI. Neither call needs a file.
+    // The C17 driver handshake passes the result of mode 3 (load, don't go) back to
+    // mode 4 (just go). WinMM already supplies MIDI. Neither call needs a file.
     if (mode == 3) {
         static std::array<unsigned char, 256> driver_page{};
         if (!fname || _stricmp(fname, "par.tab") != 0)
@@ -346,7 +348,7 @@ long Pexec(short mode, char *fname, void * /*cmdline*/, void * /*env*/)
     /* NOTATOR.FTN stays in memory on the ST and notes its end in the score task block; the program keeps its
        song memory above that end and later lets the song run on from its Malloc(4) block through the task's
        place. The port reserves the same place, so FREE shows what the original shows. */
-    if (mode == 0 && fname != nullptr && std::string_view(fname).ends_with("NOTATOR.FTN")) {
+    if (mode == 0 && fname != nullptr && std::string_view(fname).ends_with("NOTATOR.FTN")) {   // 0: load and go
         MemoryArea &area = memory_area();
         const std::size_t end = std::min(area.used + loader_var::score_task_memory_bytes, MemoryArea::size);
         set_loader_pointer(loader_var::score_task_memory_end, area.bytes.subspan(end).data());

@@ -7,9 +7,9 @@ enum {
     beat_height = 8,
     label_width = 14,
     bar_number_format = 0x4108,
-    full_line = 2,
-    split_bar = 0x8000,
-    minimum_spacing = 3
+    full_line = 2,           /* style from 2 on: grid lines are drawn filled */
+    split_bar = 0x8000,      /* draw_vertical_bar style flag, used when foreground and background differ */
+    minimum_spacing = 3      /* grid lines closer than this many pixels are left out */
 };
 
 /* 0x118DEC draw_vertical_grid_lines */
@@ -63,6 +63,8 @@ static short grid_step(const unsigned char *row, short scale)
 }
 
 /* 0x118E56 draw_list_row_bar */
+/* Draw the cell at st_event_x_word: a bar as high as st_event_value_word (paint) or an empty cell, then the
+   beat and grid lines again above it. A negative spacing takes the grid from the row. */
 short draw_list_row_bar(short bottom, short paint, short beat_x, void *row, short grid_x, short spacing)
 {
     short pixel = st_word(st_event_x_word);

@@ -1,3 +1,4 @@
+/* Test helper for checks that read the MIDI log file written by midi_log.h. */
 #ifndef CREATOR_CHECK_MIDI_HPP
 #define CREATOR_CHECK_MIDI_HPP
 

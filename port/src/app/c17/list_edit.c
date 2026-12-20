@@ -6,6 +6,9 @@
 #include "event_fields.h"
 #include <string.h>
 
+/* Row descriptor bytes as used here: 0 status and channel, 1 note, 2 grid index, 3 flags (bit 0 linked
+   to the neighbouring rows). Statuses below pseudo (0x70) are not remapped. Default values are kept per
+   status nibble 0x8-0xf; pseudo events (0x70) use the slot after them. */
 enum {
     channel_byte = record_size - 1,
     high_value_bit = 8,
@@ -47,6 +50,8 @@ void set_list_event_value(short value, void *event)
         data[0] = (unsigned char)value;
         return;
     }
+    /* Program and pressure keep the value in byte 0, everything else in bits 7-1 of byte 4. Pseudo event 1
+       doubles its value and keeps the extra top bit in bit 3 of the channel byte. */
     if (type == pseudo && data[0] == 1) {
         data[channel_byte] = (unsigned char)((data[channel_byte] & ~high_value_bit) | ((value & velocity_center) >> 3));
         value *= 2;
@@ -80,6 +85,7 @@ void mark_list_event_and_note_off_deleted(void *event)
     decode_at(saved);
 }
 
+/* Fills a new record: position, note, status, and port bits 0x100 with the channel. */
 static long put_grid_event(unsigned char *event, short status, short note, long tick)
 {
     if (tick > last_position)
@@ -196,7 +202,8 @@ short clear_list_row_near_tick(short top, long tick, short radius, void *row)
     return removed;
 }
 
-/* 0x11A63C clear_linked_list_rows_at_tick */
+/* 0x11A63C clear_linked_list_rows_at_tick
+   Clears the same tick in the rows linked above and below this one, up to the first unlinked row. */
 short clear_linked_list_rows_at_tick(short top, long tick, short radius, void *row)
 {
     unsigned char *current = row;
@@ -270,7 +277,9 @@ static bool remap_event(unsigned char *event, short status, short channel, short
     return true;
 }
 
-/* 0x11B0C2 remap_list_row_events */
+/* 0x11B0C2 remap_list_row_events
+   Gives the events of a row the status, channel and note of a new descriptor, or with copy a copy of
+   them. The channel is kept when all channels are listed or for SysEx. */
 void remap_list_row_events(short copy, void *old_row, void *new_row)
 {
     const unsigned char *from = old_row;

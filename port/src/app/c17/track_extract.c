@@ -7,7 +7,7 @@
 
 enum {
     record_object = 1,
-    first_track = 16,
+    first_track = 16,           /* objects 16..0x64f are the tracks of patterns 0-99 */
     last_track = 0x64f,
     header_size = 44,
     channel_byte = record_size - 1,
@@ -16,10 +16,10 @@ enum {
     name_offset = 22,
     name_length = 8,
     ghost_field = 20,
-    track_marker = 0x45,
-    editing = 0x100,
+    track_marker = 0x45,        /* note number of the status-0 event that starts an embedded track */
+    editing = 0x100,            /* st_relocate_ptr values during and after an edit */
     edit_finished = 0xb00,
-    descending = 3,
+    descending = 3,             /* third button of the line prompt; button 1 cancels */
     invalid_track = -2
 };
 
@@ -63,7 +63,12 @@ static void unpack_header(char *name)
     pc_strcpy(name, track_name(record_object));
 }
 
-/* 0x10B73E extract_embedded_track */
+/* 0x10B73E extract_embedded_track
+   The embedded track starts with a marker event whose velocity gives the track
+   number in the pattern (destination -1), then records holding the packed object
+   header, then its events up to the next marker. All of it is removed from the
+   source and the events are moved into the destination. Returns the destination,
+   its negative when it is occupied, or invalid_track. */
 short extract_embedded_track(short source, short destination)
 {
     if (check_edit_allowed())
@@ -179,6 +184,9 @@ static bool overlaps(uint32_t attack, long tick, bool channel_mode)
     }
 }
 
+/* For each note that overlaps a later one, either move it to output_channel or
+   (channel 0) write it to the record buffer and delete it from the source, so
+   the remaining notes form a single line. Returns 0 when a note changed channel. */
 static short extract_overlaps(short output_channel)
 {
     long earliest = -1;
@@ -205,7 +213,10 @@ static short extract_overlaps(short output_channel)
     return unchanged;
 }
 
-/* 0x12AA92 extract_lines */
+/* 0x12AA92 extract_lines
+   Mode is the line prompt button: 2 sorts notes at one tick ascending, 3
+   descending, before the scan. The overlaps go to the next free track, or to
+   output_channel within the source. */
 short extract_lines(short source, short mode, short output_channel)
 {
     if (mode <= 1)

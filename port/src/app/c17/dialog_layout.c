@@ -2,6 +2,8 @@
    with the screen behind the field saved in a temporary buffer. */
 #include "page_focus.h"
 
+/* hand_cursor: graf_mouse FLAT_HAND; normal_line: vsl_type 7, the user-defined line style. The two
+   negative results are the field page's repaint_dialog and initialize_fields codes (page_loop.c). */
 enum {
     hold_polls = 500, prompt_position = 60, hand_cursor = 4,
     buffer_bytes = 33000, check_page_input = 8, normal_line = 7,
@@ -39,7 +41,8 @@ static void place_object(const struct dialog_drag *drag, short left, short top)
     object_set_position(drag->item, (short)(left - drag->origin_x), (short)(top - drag->origin_y), drag->tree);
 }
 
-/* 0x1065A8 move_dialog_object */
+/* 0x1065A8 move_dialog_object: after the left button is held for 500 polls, drag the object's
+   outline with graf_dragbox inside its parent and place it there. */
 short move_dialog_object(short item)
 {
     for (int poll = 0; poll < hold_polls; ++poll) {
@@ -129,7 +132,8 @@ static bool page_requests_restore(void)
     return input() != 0;
 }
 
-/* 0x106704 edit_dialog_layout */
+/* 0x106704 edit_dialog_layout: move the object live with the mouse, redrawing it at each step; with
+   a screen buffer the background is restored from the saved copy each time. */
 short edit_dialog_layout(short item, short mode)
 {
     if (mode && !mouse_button_held(hand_cursor))

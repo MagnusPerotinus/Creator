@@ -22,6 +22,8 @@ struct Form {
 
 #include "pointers.inc"
 
+// Scales a 16x16 GEM form to size x size pixels by nearest-neighbour sampling of pixel centres.
+// Returns nullptr if Windows cannot create the cursor.
 HCURSOR create_pointer(const Form &form, int size)
 {
     // CreateBitmap pads monochrome scanlines to a whole 16-bit word.
@@ -44,6 +46,7 @@ HCURSOR create_pointer(const Form &form, int size)
                 bits[plane + index] |= bit;
         }
     }
+    // Hot spot at the centre of the scaled source pixel; a hot spot on the edge stays on the edge.
     const auto hotspot = [size](int pixel) -> DWORD { return pixel == 0 ? 0 : (2 * pixel + 1) * size / (2 * side); };
     ICONINFO info{};
     info.xHotspot = hotspot(form.hot_x);
@@ -77,6 +80,7 @@ struct Slot {
         HCURSOR next = create_pointer(pointers.at(shape), pixels);
         const bool custom = next != nullptr;
         if (!custom) {
+            // In GEM order: ARROW, TEXT_CRSR, BUSY_BEE, POINT_HAND, FLAT_HAND, THIN_CROSS, THICK_CROSS, OUTLN_CROSS.
             static const std::array<LPCSTR, form_count> defaults = {IDC_ARROW,   IDC_IBEAM, IDC_WAIT,  IDC_HAND,
                                                                     IDC_SIZEALL, IDC_CROSS, IDC_CROSS, IDC_CROSS};
             next = LoadCursorA(nullptr, defaults.at(shape));

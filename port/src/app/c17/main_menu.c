@@ -3,6 +3,13 @@
 #include "song_panel.h"
 #include "menu_items.h"
 
+/* *_title are menu bar titles. Menu item ranges not named in menu_items.h: first/last_length (note
+   length operations), first/last_quantize (quantize modes), first/last_request (transport requests
+   written to st_transpose_ptr), first/last_learn (clock learning). tempo_interpreter_item is menu item
+   0x88, while quantize_item, also 0x88, is the main page Quantize button (main_buttons.h). The *_offset,
+   midi_click and clock_option values are byte offsets in the loader's transport options block,
+   dynamic_mouse one in the svc_12 control block and play_click one in the song header. Bit mapped_bit
+   of track header byte track_flags_offset marks a track that uses the drum map. */
 enum {
     desk_title = 3, file_title = 4, first_edit_title = 5, last_edit_title = 7,
     midi_title = 8, sync_title = 10, display_title = 11, copy_title = 12,
@@ -24,6 +31,7 @@ static void clear_title(short title)
     menu_tnormal((struct OBJECT *)st_cell_pointer(st_menu_tree_ptr), title, 1);
 }
 
+/* The About dialog, showing st_start_state_long as a decimal number. */
 static void about_creator(void)
 {
     unsigned char *tree = st_read_pointer(st_cell_pointer(st_keyboard_tree_ptr));
@@ -120,6 +128,8 @@ static void refresh_lines(void)
     }
 }
 
+/* Extract All Lines, or Lines to Channels (one pass per MIDI channel). Alert button 1 cancels, the
+   others choose the extract mode. */
 static void extract_multiple(short object, bool by_channel)
 {
     int prompt = by_channel ? st_lines_channels_byte : st_extract_all_byte;
@@ -286,6 +296,8 @@ static bool options_menu(short title, short item)
     return false;
 }
 
+/* Switching signature changes off while the signature object (15) has events first asks (button 2
+   continues) and selects that object for editing before the check mark is toggled. */
 static void toggle_signatures(void)
 {
     if (st_word(st_signature_changes_word) && object_has_data(signature_object)) {

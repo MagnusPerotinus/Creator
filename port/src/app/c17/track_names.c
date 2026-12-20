@@ -3,14 +3,14 @@
 #include <string.h>
 
 enum {
-    direct_object = -99,
+    direct_object = -99,        /* init_object track value: pattern is already an object number */
     name_offset = 22,
-    default_grid = 10,
-    info_length = 19,
+    default_grid = 10,          /* quantize grid index of a new track (track parameter 4) */
+    info_length = 19,           /* info line: two-digit track number, a space, then the name */
     info_prefix = 3,
-    info_left = 32,
+    info_left = 32,             /* x offsets in the work area title line */
     output_left = 124,
-    number_skip = 4
+    number_skip = 4             /* leading characters of short_to_text output to skip */
 };
 
 static char *selected_name(void)
@@ -57,7 +57,9 @@ void init_object(short track, short pattern, short output)
     init_object_header_bytes(object);
 }
 
-/* 0x123C3A draw_track_info_line */
+/* 0x123C3A draw_track_info_line
+   Write the track number, name and output above the work area; with a negative
+   object only the given name is shown. */
 void draw_track_info_line(short object, void *name)
 {
     char line[info_length + 1];

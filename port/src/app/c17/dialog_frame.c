@@ -3,6 +3,8 @@
 #include "dialog_frame.h"
 #include <string.h>
 
+/* root_left/root_top: offsets of ob_x and ob_y in the root OBJECT; replace_pixels: vro_cpyfm mode
+   S_ONLY; screen_saved: screen flag bits 0 (page saved, save_page_screen) and 6 must both be set. */
 enum {
     edge_inset = 3, frame_border = 4, root_left = 16, root_top = 18, small_box = 8,
     draw_depth = 8, screen_saved = 0x41, replace_pixels = 3, rectangle_bytes = 8
@@ -24,6 +26,7 @@ void copy_screen_rectangle(long source, long target, short left, short top, shor
               (struct MFDB *)(atari_mem + st_target_address_long));
 }
 
+/* Put the dialog at `origin` on one axis (negative: keep form_center's place), kept on screen. */
 static void place_axis(short origin, void *root_word, enum st_cell position_cell,
                        enum st_cell size_cell, enum st_cell screen_size)
 {
@@ -39,6 +42,7 @@ static void place_axis(short origin, void *root_word, enum st_cell position_cell
     st_put_word(position_cell, edge < 0 ? 0 : edge);
 }
 
+/* form_dial: 0 FMD_START, 1 FMD_GROW, 2 FMD_SHRINK, 3 FMD_FINISH. */
 static void animate_frame(short operation)
 {
     form_dial(operation, small_box, small_box, small_box, small_box,

@@ -2,6 +2,10 @@
    in the opposite bit order to the field editor. */
 #include "song_panel.h"
 
+/* mouse_off, mouse_on, busy_cursor: graf_mouse M_OFF, M_ON, BUSY_BEE. console_device: BIOS CON.
+   message_delay: 200 Hz ticks to wait after a key message to the loader. title_marker: shortcut
+   table bytes from 220 start a menu title (byte - 220). remote_command: main page button run
+   by the remote key. */
 enum {
     mouse_off = 256, mouse_on = 257, busy_cursor = 2,
     repeat_slow = 16, repeat_fast = 2, console_device = 2, carriage_return = 13,
@@ -14,6 +18,7 @@ short read_mouse(void)
 {
     vq_mouse(st_word(st_vdi_word), atari_mem + st_mouse_buttons_word,
              atari_mem + st_mouse_x_word, atari_mem + st_mouse_y_word);
+    /* The buttons come from the loader (svc_12 block); swap bits 0 and 1 so 1 = left, 2 = right. */
     short buttons = decoded(st_svc12_ae_ptr);
     short swapped = (short)(((buttons & 2) >> 1) | ((buttons & 1) << 1));
     st_put_word(st_mouse_buttons_word, swapped);
@@ -27,7 +32,9 @@ short read_shift_state(void)
     return st_word(st_event_keys_word);
 }
 
-/* 0x12EE12 hide_mouse */
+/* 0x12EE12 hide_mouse
+   st_mouse_hide_word: 0 shown, 1 hidden here (restore_mouse_shape shows it again); state 2
+   hides it with v_hide_c and becomes 3, which restore_mouse_shape leaves alone. */
 short hide_mouse(void)
 {
     short state = st_word(st_mouse_hide_word);
@@ -80,7 +87,10 @@ static void reset_repeat(void)
     }
 }
 
-/* 0x1035CA poll_mouse_button_repeat */
+/* 0x1035CA poll_mouse_button_repeat
+   Auto-repeat for a held button on the main page: after the first click it waits a delay of polls,
+   then clicks on every poll.
+   Returns 1 when a click was dispatched. */
 short poll_mouse_button_repeat(void)
 {
     if (!read_mouse()) {
@@ -108,7 +118,8 @@ short poll_mouse_button_repeat(void)
     return 1;
 }
 
-/* 0x114C9C poll_return_key */
+/* 0x114C9C poll_return_key
+   A key on the console counts as a mouse button: Return as the left button, any other as the right. */
 void poll_return_key(void)
 {
     read_mouse();
@@ -150,7 +161,7 @@ void send_key_message_and_wait(char key, void *message)
 /* 0x12FBAC menu_check_item */
 void menu_check_item(short item, void *tree)
 {
-    object_set_state_bits(item, 4, tree);
+    object_set_state_bits(item, 4, tree); /* CHECKED */
 }
 
 /* 0x12210A toggle_byte_menu_option */
@@ -164,7 +175,9 @@ void toggle_byte_menu_option(short item, void *option)
         object_clear_crossed(item, st_cell_pointer(st_menu_tree_ptr));
 }
 
-/* 0x122CDA dispatch_menu_shortcut */
+/* 0x122CDA dispatch_menu_shortcut
+   Looks up the key's scan code (high byte) in the shortcut table of (scan, menu item) pairs and
+   runs the menu item unless it is disabled. */
 short dispatch_menu_shortcut(short menu_index)
 {
     short title = 0;

@@ -4,21 +4,22 @@
 
 enum {
     import_offset = 10,
-    option_button = 25,
-    editor_button = 0x270c,
-    driver_read = 16,
-    reload_page = -999,
-    open_request = 0xf0,
+    option_button = 25,             /* editor tree object of the play option */
+    editor_button = 0x270c,         /* synthetic main button command (remember_note in main_buttons.h) */
+    driver_read = 16,               /* driver_command: read (read_driver in midi_import.c) */
+    reload_page = -999,             /* load_midi_file_data: reload the driver (reload_driver in midi_import.c) */
+    open_request = 0xf0,            /* preview request 0xF0: the editor opens, no note is played */
     row_limit = 13,
     refresh_header = 10,
     mono_toolbar = 30,
     color_toolbar = 15,
-    mono_stride = 80,
+    mono_stride = 80,               /* bytes per screen line */
     color_stride = 160,
     page_capacity = 0x2000,
-    preserve_parameters = 0xf0
+    preserve_parameters = 0xf0      /* track display bits kept when the editor's settings are stored */
 };
 
+/* Take the track's display settings (Hyper Edit on, list definition) from its object header. */
 static void configure_track(short object)
 {
     short previous = st_word(st_hyper_enabled_word);
@@ -41,6 +42,7 @@ static void configure_track(short object)
     st_put_word(st_list_state_word, 0);
 }
 
+/* First opening: draw the editor page from scratch. Later: copy back the saved editor screen. */
 static void restore_page(short object)
 {
     bool reuse = st_word(st_saved_page_word) != 0;
@@ -77,7 +79,8 @@ void enter_arrange_editor(void)
     enter_editor(arrange_object);
 }
 
-/* 0x10E0D0 enter_editor */
+/* 0x10E0D0 enter_editor: switch from the main page to the event editor for `object`: swap the list
+   state, show the editor's screen buffer and set the editor up for the track. */
 void enter_editor(short object)
 {
     st_put_word(st_saved_view_word, st_word(st_arrange_view_word));
@@ -126,6 +129,7 @@ void enter_editor(short object)
     restore_mouse_shape(0);
 }
 
+/* Put the cursor where the track was left (or at the play position while playing), on a main event. */
 static void resume_cursor(short object)
 {
     uint32_t first = (uint32_t)st_long(st_object_events_ptr);
@@ -185,7 +189,8 @@ static void save_track_display(short object)
     st_put_long(st_resume_tick_long, position());
 }
 
-/* 0x111108 leave_editor */
+/* 0x111108 leave_editor: store the track's display settings, compact it, show the main page's screen
+   again and swap the Arrange list state back. */
 void leave_editor(void)
 {
     if (st_word(st_key_pending_word))

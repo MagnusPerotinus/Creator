@@ -1,8 +1,8 @@
 /* MIDI output routines of the C-Lab loader, translated from the loader's 68000 code (CREATOR.PRG;
    disassembly in Git 97c9a05:creator-work/logs/step44-midi-asm.txt and step44-send-asm.txt).
 
-   The loader writes MIDI bytes through one entry (FUN_00041B06) that jumps to the routine of the current
-   port; the jump address at 0x41B0A is patched to select a port. The six routines (0x41B0E A, 0x41B42 B,
+   The loader writes MIDI bytes through one entry (FUN_00041B06, loader_send_byte) that jumps to the routine of
+   the current port; the jump address at 0x41B0A is patched to select a port. The six routines (0x41B0E A, 0x41B42 B,
    0x41B76 C, 0x41BE2 D, 0x41C46 E, 0x41C7A F; table 0x419D0, entries 6 and 7 are A again) put the byte into
    a 512-byte ring buffer that Timer C / Timer D interrupts empty to the ACIA (port A) and the Unitor/Export
    ports. Here the byte goes straight to midi_out_byte (midi_devices.c), so the buffers are always empty.
@@ -87,8 +87,8 @@ void send_list_all_ports(std::uint32_t list, int channel)
 /* The loader's receive interrupts: 0x48162 (ACIA, port A), 0x47D10 (Unitor port B), 0x47F2E (port C). Each
    first sets bit 0 of 0x4A030 (already set: status 5 and the byte is dropped) and clears it at the end.
    In between they are the recorder: they collect the message, write it as an event behind events_end at the
-   song position, report notes for step input (FUN_0004814A), follow MIDI clock (0x48850) and real-time
-   bytes (0x489A6) - recorder.c. */
+   song position, report notes for step input (FUN_0004814A, clock_note_step), follow MIDI clock (0x48850) and
+   real-time bytes (0x489A6) - recorder.c. */
 void midi_input(int port, unsigned char byte)
 {
     if (port >= input_port_count) {

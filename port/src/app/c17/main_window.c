@@ -2,6 +2,11 @@
    trees are big-endian words at the end of each 24-byte record. */
 #include "main_buttons.h"
 
+/* The *_offset values are the ob_x/ob_y/ob_width/ob_height words of a GEM OBJECT. logo_high and
+   logo_low are the logo's y in high and in the lower resolutions. state_one and state_two are ob_state
+   bits changed for the compact layout. repaint_request is written to st_page_request_ptr, and
+   header_mask, column_mask_only and the bits 2 and 4 are redraw_main_page flags. notepad_offset is the
+   notepad text in the settings object (7); text_rules the atari_mem offset of the text rules table. */
 enum {
     left_offset = 16, top_offset = 18, width_offset = 20, height_offset = 22,
     logo_left = 22, logo_high = 210, logo_low = 83,
@@ -37,6 +42,8 @@ void draw_pending_arrange_logo(void)
     st_put_word(st_main_drawn_word, 0);
 }
 
+/* Outside high resolution: hides some rows, shrinks the track flags and changes object states so the
+   main page and editor fit the lower screen. */
 static void compact_layout(void)
 {
     static const short items[] = {0x18, 0x19, 0x1a, 0x1b, 0x1d};
@@ -52,6 +59,7 @@ static void compact_layout(void)
         object_move_resize(items[index], 0, 0, st_cell_pointer(st_fourth_tree_ptr), 0, grow_height);
 }
 
+/* One-time adjustment of the resource trees, run while st_main_layout_word is still -1. */
 static void initial_layout(void)
 {
     object_list_set_disabled(st_cell_pointer(st_menu_tree_ptr), atari_mem + st_editor_menu_words);
@@ -165,6 +173,7 @@ void draw_main_work_area(short left, short top, short width, short height)
         if (!st_word(st_score_active_word))
             draw_main_field_value(label_value, label_format, label_item, 0);
     }
+    /* A loaded song whose notepad starts with '!' shows its notepad. */
     if (st_word(st_loading_song_word)) {
         unsigned char *settings = st_pointer((uint32_t)svc_15(object_header, settings_object));
         if (settings[notepad_offset] == '!') {
@@ -181,7 +190,10 @@ void redraw_main_page_callback(void)
     redraw_main_page(0);
 }
 
-/* 0x123300 redraw_main_page */
+/* 0x123300 redraw_main_page
+   Flags: 0x40 tracks and column only; 2 the arrange list, alone unless 4 is set too; 4 the work area
+   and pattern number; 0 or 0x10 also the header rows and position fields. A changed arrange list
+   always gets a full redraw. */
 void redraw_main_page(short flags)
 {
     set_decoded(st_page_request_ptr, repaint_request);

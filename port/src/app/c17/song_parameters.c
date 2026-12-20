@@ -3,6 +3,14 @@
 #include "song_panel.h"
 #include <string.h>
 
+/* Offsets in object seven's data unless noted. legacy_size, current_size: object lengths of the
+   two later formats (older songs are extended to them). output_e, output_f: first extended outputs
+   E1 and F1 (output numbers 129 and 161). transforms: 11 transform presets of 0x50 bytes;
+   first_map..last_map: five 128-byte maps initialised to identity. version: format byte (31 after
+   the track flag upgrade). messages: 128 16-byte message slots, F0 .. 7F, the second half marked
+   as continuing. stored_tempo: header word with whole BPM; tempo_offset holds BPM * 10000, so
+   minimum_tempo is 25 BPM. track_type: type parameter value of ordinary tracks, whose bytes at
+   option_offset, mode_byte, track_options and track_flags are set or upgraded here. */
 enum {
     parameter_track = -99, parameter_type = -11, minimum_timing = 6,
     option_offset = 0x27, option_default = 0x21, mode_byte = 0x2a, flags_default = 0x23,
@@ -42,6 +50,7 @@ static void default_names(void)
     }
 }
 
+/* Creates object seven with default names, transforms, maps and track options. */
 static void create_parameters(bool diagnostics)
 {
     if (diagnostics)
@@ -74,6 +83,7 @@ static void create_parameters(bool diagnostics)
     }
 }
 
+/* Grows object seven from an older format to target bytes, zero-filling the new part. */
 static void extend_parameters(unsigned char *data, long size, long target)
 {
     if (size >= target)
@@ -126,7 +136,9 @@ static void init_messages(unsigned char *data, bool diagnostics)
     }
 }
 
-/* 0x113B54 init_song_parameters */
+/* 0x113B54 init_song_parameters
+   Creates or upgrades object seven and the song format. Holding right Shift
+   (st_event_keys_word == 1) shows diagnostic alerts. */
 short init_song_parameters(void)
 {
     upgrade_song_object_six();

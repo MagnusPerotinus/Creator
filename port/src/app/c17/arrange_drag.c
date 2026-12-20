@@ -1,6 +1,8 @@
 /* Move, duplicate and resize a pattern while tracking its XOR outline. */
 #include "arrange_graphics.h"
 
+/* drag_cursor and sizing_cursor are graf_mouse shapes (4 FLAT_HAND, 3 POINT_HAND); tick_item is the
+   main tree object that shows the dragged position (or the delete label), tick_format its field format. */
 enum { drag_cursor = 4, sizing_cursor = 3, scroll_step = 16, tick_item = 0x67, tick_format = 0x3c,
        corner_width = 16, delete_width = 13 };
 
@@ -15,6 +17,7 @@ void auto_scroll_arrange_drag(void)
     restore_mouse_shape(scroll_event_list(step));
 }
 
+/* Dropping a pattern right of the Arrange area deletes it. */
 static bool over_delete_area(void)
 {
     short edge = (short)(st_word(st_area_x_word) + st_word(st_area_width_word) + ruler_margin);
@@ -28,6 +31,8 @@ static void start_outline(void)
     st_put_word(st_arrange_drag_height_word, st_word(st_arrange_drag_height_word) - st_word(st_arrange_drag_y_word));
 }
 
+/* Shift held: drop a copy. Otherwise move the entry; with Alternate also move the later
+   entries of the column by the same distance. Then re-sort and let the play routine relocate. */
 static void apply_drop(unsigned char *entry, long start, long tick, short column)
 {
     short original = entry_column(entry);
@@ -48,7 +53,8 @@ static void apply_drop(unsigned char *entry, long start, long tick, short column
     set_decoded(st_relocate_ptr, relocation_mask);
 }
 
-/* 0x11C0CA drag_arrange_entry */
+/* 0x11C0CA drag_arrange_entry: a press in the box's lower right corner resizes it, a held press
+   drags the outline, snapped to the grid, until the button is released. */
 void drag_arrange_entry(void)
 {
     unsigned char *entry = cursor_entry_address();
@@ -100,7 +106,8 @@ void drag_arrange_entry(void)
     }
 }
 
-/* 0x11C2F8 resize_arrange_entry */
+/* 0x11C2F8 resize_arrange_entry: drag the box's bottom edge; on release the later entries of the
+   column move so the next one starts at the new end. */
 void resize_arrange_entry(long original_tick)
 {
     unsigned char *entry = cursor_entry_address();
@@ -150,7 +157,8 @@ static void toggle_previous(void)
                            st_word(st_old_drag_width_word), st_word(st_old_drag_height_word));
 }
 
-/* 0x11C440 update_arrange_drag_frame */
+/* 0x11C440 update_arrange_drag_frame: the outline is drawn in XOR, so drawing the old rectangle
+   again erases it; frame_hidden in the old x marks that none is on screen. */
 void update_arrange_drag_frame(short action)
 {
     if ((action == erase_frame || action == move_frame) && st_word(st_old_drag_x_word) != frame_hidden)

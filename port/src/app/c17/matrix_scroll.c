@@ -7,7 +7,7 @@ enum {
     scroll_limit = 0xffeff,
     fast_zoom = 5,
     word_bits = 16,
-    left_locator = 0x388,
+    left_locator = 0x388,    /* song header longs, as locator_setting and header_setting */
     right_locator = 0x3b0,
     full_redraw = 600,
     max_zoom_table_index = 10
@@ -62,7 +62,9 @@ static short invert_line(void)
     return vswr_mode(handle, replace_mode);
 }
 
-/* 0x12BBA2 update_matrix_cursor_line */
+/* 0x12BBA2 update_matrix_cursor_line
+   erase_line removes the XOR playhead, shift_line moves its stored y by delta (after a scroll), and
+   show_line draws it at the tick high:low. */
 void update_matrix_cursor_line(short action, short high, short low, short delta)
 {
     bool visible = st_word(st_matrix_line_word) != 0;
@@ -160,7 +162,10 @@ void scroll_matrix_note_view(short direction)
                                    st_word(st_grid_left_word), top, (short)(top + height), 1));
 }
 
-/* 0x12BABC update_matrix_editor */
+/* 0x12BABC update_matrix_editor
+   Follows playback: at zoom index 5 and up, or in key mode when both locators lie inside the visible
+   range, only the XOR playhead line moves; otherwise the view scrolls once the position passes its
+   middle. */
 void update_matrix_editor(long tick)
 {
     ensure_matrix_position_visible(tick);

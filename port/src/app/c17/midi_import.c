@@ -3,6 +3,9 @@
    effect for subsequent channel messages with running status. */
 #include "song_files.h"
 
+/* empty_object is init_object's "pattern is an object" marker. The meta_text ... meter values are SMF
+   meta event types; creator_meta with text_code, lyric_code and tempo_code is Creator's own pseudo event.
+   Only the first meta_limit bytes of a meta event are kept. */
 enum {
     empty_object = -99, reload_driver = -999, read_driver = 16, normal_rate = 192, double_rate = 384,
     track_port = 16, status_bit = 128, sysex = 0xf0, escape = 0xf7, meta = 0xff,
@@ -36,6 +39,7 @@ void load_midi_file(void)
     set_decoded(st_relocate_ptr, relocation_mask);
 }
 
+/* The first tempo goes into the song header, later ones become tempo events; 25 to 250 BPM. */
 static void import_tempo(const unsigned char *data)
 {
     long period = (long)((uint32_t)data[0] << high_shift | (uint32_t)data[1] << middle_shift | data[2]);
@@ -62,6 +66,9 @@ static void extension_word(int index, int value)
     be_write16(st_cell_pointer(st_status_ptr) + index * 2, (uint16_t)value);
 }
 
+/* The first text of a track names it (8 characters). Later texts, and a first text longer than 8
+   characters, become a Creator text or lyric event followed by extension records of record_size
+   characters. Later track names are dropped. */
 static void import_text(short type, const unsigned char *data, long length)
 {
     if (st_word(st_midi_chunk_state_word)) {
@@ -133,6 +140,7 @@ static bool import_meta(long *remaining)
         if (kept >= 2 && st_word(st_import_signature_word)) {
             st_put_word(st_import_signature_word, 0);
             song_header_set(beats_offset, data[0] ? data[0] : 4);
+            /* Denominator powers 3 (eighths) and 4 (sixteenths) map to unit indices 2 and 4; others to 0. */
             song_header_set(unit_offset, data[1] == 3 ? 2 : data[1] == 4 ? 4 : 0);
         }
         break;
@@ -175,6 +183,8 @@ static bool import_sysex(short status, long *remaining)
     return true;
 }
 
+/* Reads one event. A data byte first means running status: the previous status (with *width data
+   bytes) is reused. */
 static bool import_event(long *remaining, int *width)
 {
     while (*remaining > 0) {

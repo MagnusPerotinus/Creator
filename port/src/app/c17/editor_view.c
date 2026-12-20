@@ -5,14 +5,14 @@
 #include "editor_rows.h"
 
 enum {
-    max_screen_y = 0x3f00,
-    scroll_limit = 0xffeff,
-    lower_margin = 16,
-    center_offset = 64,
-    arrange_blank_offset = 8,
-    score_request = 0x2e,
+    max_screen_y = 0x3f00,        /* arrange y positions are clamped to +-this many pixels */
+    scroll_limit = 0xffeff,       /* last tick the arrange view scrolls forward to */
+    lower_margin = 16,            /* pixels at the bottom of the area that count as off screen */
+    center_offset = 64,           /* the cursor event is placed this far below the area top */
+    arrange_blank_offset = 8,     /* byte offset into the blank line text pointers at st_blank_line_ptr */
+    score_request = 0x2e,         /* trap #8 service 0x2E: message to the score task (svc_2E) */
     main_rows = 6,
-    decoded_extra = 6
+    decoded_extra = 6             /* byte offset of the decoded word at 0x49F9E from the decoded velocity */
 };
 
 /* 0x113940 adjust_editor_event_counts */
@@ -76,7 +76,7 @@ short scroll_event_list(short direction)
     scroll_arrange_view(0, 0);
     long origin = st_long(st_arrange_origin_long);
     short top = st_word(st_area_y_word);
-    if (st_word(st_mouse_buttons_word) == 3) {
+    if (st_word(st_mouse_buttons_word) == 3) { /* both buttons held: scroll a whole page */
         short height = st_word(st_area_height_word);
         origin += forward ? (short)-height : height;
         st_put_long(st_arrange_origin_long, origin > top ? top : origin);
@@ -117,6 +117,8 @@ void draw_list_rows_below(void)
     restore_mouse_shape(result);
 }
 
+/* Tell the other editors about the redraw. Action 0 only notifies them; with bit 2 set the score task
+   and the matrix editor are refreshed instead of the usual editor notification. */
 static void update_views(short action)
 {
     if (!action) {
@@ -149,6 +151,8 @@ static void remember_line(int row)
         advance_to_last_extension();
 }
 
+/* Draw the filtered events below the cursor row, then those above it walking backwards. Rows past
+   the end of the list (or after a panic key) get a blank line and a zero row address. */
 static void draw_neighbors(uint32_t selected, int blank)
 {
     bool more = true;

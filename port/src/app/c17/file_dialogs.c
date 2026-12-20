@@ -2,6 +2,8 @@
    use the original floppy disk space checks. */
 #include "song_files.h"
 
+/* drive_letter, size_start/size_end and backup_label are character positions in the alert texts that get
+   patched; keep_backup and cancel are alert buttons (button 2 replaces the file without a backup). */
 enum {
     spare_space = 1024, decimal_kb = 1000, drive_letter = 34, size_width = 5, size_start = 4, size_end = 9,
     backup_label = 33, max_filename = 12, suffix_size = 3, keep_backup = 3, cancel = 1,
@@ -10,6 +12,8 @@ enum {
 };
 
 /* 0x114750 backup_existing_file */
+/* Before saving over an existing file, ask whether to keep it as a backup: the first letter of its
+   extension becomes 'B' (SONG.SON -> SONG.BON). Returns 1 when the user cancels. */
 short backup_existing_file(void *path, void *filename)
 {
     if (file_size(path, filename) == -1)
@@ -43,7 +47,7 @@ short backup_existing_file(void *path, void *filename)
 short check_disk_space(long count, void *path)
 {
     short drive = Dgetdrv();
-    if (drive != 0 && drive != 1)
+    if (drive != 0 && drive != 1) /* only the floppy drives A and B are checked */
         return 0;
     long free_bytes = disk_free_bytes(path);
     if (free_bytes < 0)

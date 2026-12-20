@@ -3,17 +3,19 @@
 #include "page_focus.h"
 
 enum {
-    no_match = 30000,
+    no_match = 30000,   /* distance meaning no field lies in the requested direction */
     no_group = -1,
-    fast_step = 12,
+    fast_step = 12,     /* cells moved per arrow key while any modifier key is held */
     row_weight = 5,
-    blank = 0x20
+    blank = 0x20        /* space written into emptied text cells */
 };
 
 struct focus_match {
     short index, group, left, baseline, distance;
 };
 
+/* Returns the left or top of the cell in a repeated field nearest to position, stepped one cell
+   (or fast_step cells) in the direction of movement when that axis matches. */
 static short cell_origin(short position, short start, short extent, short size, short direction, short backward)
 {
     if (size <= 0 || extent < size)
@@ -71,6 +73,8 @@ static struct focus_match nearest_field(void *tree, void *fields, short count, s
 {
     struct focus_match best = {from->index, no_group, 0, 0, no_match};
     short index = (short)(count - 1);
+    /* Edit modes (negative) search only the current field, or the field whose index is stored
+       negated in its item word. */
     if (direction < 0) {
         short item = descriptor_word(field_at(fields, from->index), field_item);
         index = item < 0 ? (short)-item : from->index;
@@ -137,6 +141,7 @@ static void shift_characters(struct page_cursor *cursor, void *field, uint32_t p
     write_character(field, page + (uint32_t)(short)(stop * stride), blank, (short)left, cursor->baseline);
 }
 
+/* Selects the matched cell in a repeated field and applies a text edit mode to character cells. */
 static void focus_cell(struct page_cursor *cursor, const struct focus_match *best, void *fields,
                        uint32_t page, short mode)
 {
@@ -162,7 +167,9 @@ static void focus_cell(struct page_cursor *cursor, const struct focus_match *bes
     }
 }
 
-/* 0x102512 edit_selected_page_field */
+/* 0x102512 edit_selected_page_field
+   Moves the focus frame (edit modes 0..3 are directions, -1 initial focus) or edits a text cell
+   (modes -2..-5, only for a character field with a negative item word). Returns 1 when a field was found. */
 short edit_selected_page_field(short field_count, short edit_mode, void *tree, void *fields, long page_data,
                                long object_out, long index_out, long x_out, long y_out, long width_out,
                                long height_out, long offset_out)

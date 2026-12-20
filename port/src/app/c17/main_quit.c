@@ -1,6 +1,8 @@
 /* Close the editor before offering to leave the main page. */
 #include "main_buttons.h"
 
+/* serial_command is a driver_command number, serial_control the Rsconf UCR value, loader_shutdown the
+   request written to st_transpose_ptr, close_editor the editor row action that closes the editor. */
 enum {
     serial_command = 5, serial_control = 0x88, loader_shutdown = 8,
     close_editor = 0x22, repeat_delay = 11, repeat_rate = 3
@@ -28,6 +30,8 @@ void restore_before_quit(void)
 /* 0x12F97C quit_program */
 short quit_program(short confirm)
 {
+    /* Quit from an editor only closes it; the main page must be quit separately. Returns 1 when the
+       program has ended. */
     short editor = st_word(st_editor_open_word);
     if (editor == 1)
         handle_editor_row_action(close_editor, 0);

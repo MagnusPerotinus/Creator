@@ -3,12 +3,15 @@
 #include "page_focus.h"
 
 enum {
-    value_edited = 0x1267,
+    value_edited = 0x1267,   /* enter_value result: a value was changed (distinct from all key_* results) */
+    /* st_page_key_word option bits. page_keypad: keypad Enter, and keypad 0 while no number is
+       being typed, go to the page's key hook. page_cancel: so do Backspace and Esc. */
     page_keypad = 2,
     page_cancel = 4,
+    /* ST scan codes in the high byte of a GEM key code. */
     keypad_enter = 0x7200,
     keypad_zero = 0x7000,
-    no_navigation = -6,
+    no_navigation = -6,      /* the key is not a navigation or text-editing key */
     decimal_base = 10,
     arrow_left = 0x4b00,
     arrow_right = 0x4d00,
@@ -18,6 +21,7 @@ enum {
     delete_scan = 0x5300,
     escape_scan = 0x0100,
     insert_scan = 0x5200,
+    /* Formats that display value + 1, so a typed digit is stored one lower. */
     one_based_choice = 0x15,
     one_based_number = 0x19
 };
@@ -36,6 +40,8 @@ static void change_page_value(long value, short step, unsigned char *field, void
     report_page_value(result);
 }
 
+/* Handles a click on a GEM object that is not an editable cell. Alternate+Shift moves the object
+   (modifiers > alternate_key); with st_dialog_option_word set, a hit group's layout is edited. */
 static short click_item(short item, short modifiers, void *fields, long index_out)
 {
     struct page_cursor empty = {0};
@@ -55,7 +61,9 @@ static short click_item(short item, short modifiers, void *fields, long index_ou
     return item;
 }
 
-/* 0x101D6E field_page_click */
+/* 0x101D6E field_page_click
+   Moves the focus frame to the clicked cell and changes its value with the mouse step.
+   Returns 0 after an edit, or the GEM object number / -1 when no editable cell was hit. */
 short field_page_click(short field_count, void *tree, void *fields, long page_data, long object_out,
                        long index_out, long x_out, long y_out, long width_out, long height_out, long offset_out)
 {
@@ -89,7 +97,7 @@ short field_page_click(short field_count, void *tree, void *fields, long page_da
     uint32_t data = (uint32_t)page_data + (uint32_t)cursor.offset;
     long value = read_field_value(field, st_pointer(data));
     change_page_value(value, step, field, tree, &cursor, data);
-    if (descriptor_word(field, field_maximum) == 1)
+    if (descriptor_word(field, field_maximum) == 1) /* an on/off field toggles once per click */
         wait_mouse_release();
     return 0;
 }
@@ -110,6 +118,7 @@ static short navigation_mode(short scan)
     }
 }
 
+/* Applies a typed digit, a character for a text cell, or a +/- step to the focused value. */
 static short enter_value(short key, short step, unsigned char *field, void *tree,
                          const struct page_cursor *cursor, uint32_t data)
 {
@@ -133,6 +142,7 @@ static short enter_value(short key, short step, unsigned char *field, void *tree
     }
     if (typed) {
         value = limit_field_value(value, field);
+        /* Another digit could not stay below the maximum, so end the typed number. */
         if (value > descriptor_word(field, field_maximum) / decimal_base)
             st_put_word(st_digit_timeout_word, 0);
     } else if (step) {
@@ -146,7 +156,9 @@ static short enter_value(short key, short step, unsigned char *field, void *tree
     return value_edited;
 }
 
-/* 0x1021F4 field_page_key */
+/* 0x1021F4 field_page_key
+   Returns a key_* result, 0, or edit mode + 1 when a navigation key moved nothing.
+   A character typed into a text cell advances the focus one cell to the right. */
 short field_page_key(short field_count, void *tree, void *fields, long page_data, long object_out,
                      long index_out, long x_out, long y_out, long width_out, long height_out, long offset_out)
 {

@@ -1,6 +1,7 @@
 /* Bar ruler, pattern boxes and labels in the graphical Arrange window. */
 #include "arrange_graphics.h"
 
+/* first_baseline lies above any row, so the first bar line can always be labelled. */
 enum {
     ruler_start = 64, tick_width = 17, first_baseline = -999, bar_format = 0x108,
     label_height = 6, number_height = 14, label_baseline = 5, error_baseline = 8,
@@ -8,7 +9,8 @@ enum {
     number_baseline = 9, single_number_x = 20, paired_number_x = 36, plus_x = 52, second_number_x = 60
 };
 
-/* 0x11B886 draw_arrange_bar_ruler */
+/* 0x11B886 draw_arrange_bar_ruler: a tick and bar number at each bar line, skipping bars whose
+   label would overlap the previous one; the first label goes on an even bar index only. */
 void draw_arrange_bar_ruler(void)
 {
     short top = st_word(st_area_y_word);
@@ -40,7 +42,8 @@ void draw_arrange_bar_ruler(void)
     set_font_normal();
 }
 
-/* 0x11BAD6 draw_arrange_row */
+/* 0x11BAD6 draw_arrange_row: draw one pattern box in its column; the first box drawn in a column
+   also clears the column above it. `offset` < 0 is a lead-in, `tail` the overlap with the next box. */
 void draw_arrange_row(short left, short top, short width, void *entry, short bottom, short offset, short tail)
 {
     short column = entry_column(entry);
@@ -96,6 +99,7 @@ void draw_arrange_entry_label(short left, short baseline, short show_number, voi
     short pattern = *(signed char *)entry;
     char name[entry_bytes] = {0};
     read_arrange_entry_name(name);
+    /* An entry still named with the default prefix shows the pattern's own name instead. */
     if (compare_text(pattern_prefix, (char *)atari_mem + st_arrange_pattern_text, name)) {
         copy_bytes(pattern_name_width, name, pattern_name_address(pattern));
         name[pattern_name_width] = ' ';

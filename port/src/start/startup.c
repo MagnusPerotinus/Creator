@@ -50,7 +50,8 @@ std::optional<Address> read_address(Address address)
 }
 
 /* Frame pointers alone do not describe the x64 ABI. Leaf functions
-   without unwind records have their caller directly on the stack. */
+   without unwind records have their caller directly on the stack.
+   Steps `context` to its caller; false when the chain ends or the stack does not move up. */
 bool caller(CONTEXT &context)
 {
     if (!context.Rip || !read_address(context.Rsp))
@@ -138,6 +139,7 @@ LONG WINAPI on_watch(EXCEPTION_POINTERS *info)
     return EXCEPTION_CONTINUE_EXECUTION;
 }
 
+/* runs on a helper thread: the main thread is suspended while its DR0 / DR7 are changed */
 void set_watch(void *address)
 {
     constexpr DWORD dr0_bits = 0x000F0003U;          /* L0 enable and the R/W0, LEN0 fields */
@@ -227,6 +229,7 @@ Chain sample_chain(CONTEXT context)
     return chain;
 }
 
+/* counts one sample in a hash table with linear probing; when the table is full the sample is only counted in total */
 void record_sample(const Chain &chain)
 {
     constexpr unsigned hash_factor_1 = 31;
@@ -311,7 +314,8 @@ int main(int argc, char **argv)
     log_note("Creator x64 image base 0x{:016X}", address_of(GetModuleHandle(nullptr)));
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &main_thread(), 0, FALSE,
                     DUPLICATE_SAME_ACCESS);
-    /* the watchdog is a time limit for test runs: in a run with a window it ended the program after 20 s */
+    /* the watchdog is a time limit for test runs only: in a normal run with a window its 20 s default would
+       end the session */
     if (settings_hidden_run() || std::getenv("CREATOR_WATCHDOG") != nullptr) {   // NOLINT(concurrency-mt-unsafe): start-up
         std::thread(watchdog).detach();
     }

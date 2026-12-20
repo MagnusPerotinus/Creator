@@ -3,6 +3,11 @@
 #include "song_panel.h"
 #include <string.h>
 
+/* note_table_bytes, screen_bytes, limit_gap: blocks reserved at the top of song memory.
+   lynex_message: AES message number sent to the LYNEX accessory. format_key: the Flopfmt magic
+   0x87654321; fill_pattern: 0xE5E5 virgin sector data; auto_serial: Protobt random serial number.
+   cluster_bytes, sectors_per_cluster: DISKINFO offsets of b_secsiz and b_clsiz (first long: b_free).
+   check_song_key accepts n * (n + 1) where n + 1 has 7 of its low 16 bits set. */
 enum {
     note_table_bytes = 0x15e0, screen_bytes = 0x8000, limit_gap = 16,
     alignment_mask = 255, score_entry = 6, message_size = 16, lynex_message = 99,

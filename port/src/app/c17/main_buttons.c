@@ -2,6 +2,8 @@
    46-entry table at 0x11D53E. */
 #include "main_buttons.h"
 
+/* special_editor is object 5 (sync reference). matrix_scan is the Atari scan code of M (0x32), sent with
+   'm' to the page key handler. cycle_field is the song field index of the cycle switch. */
 enum {
     version_length = 13, special_editor = 5, all_channels = 999, direct_quantize = 99,
     matrix_scan = 0x3200, cycle_field = 0x1d, note_stride = 8,
@@ -10,6 +12,8 @@ enum {
     arrange_count = 25, channel_count = 18
 };
 
+/* The version field. Clicking it with both buttons (mask 3) shows the version text and, when one was
+   detected, an alert for the Unitor (accessory 1) or the Unitor and Steady Eye. */
 static void version_click(void)
 {
     st_put_word(st_button_option_word, 0);
@@ -24,6 +28,9 @@ static void version_click(void)
     st_put_long(st_button_state_long, 0);
 }
 
+/* The Edit button opens the event editor on the current track; not while recording or in external sync
+   states 2 and up. Shift opens object 5 (the sync reference) instead, and in sync state 1 the record
+   buffer (object 1). */
 static void open_selected_editor(void)
 {
     short sync = decoded(st_external_sync_ptr);
@@ -46,6 +53,7 @@ static void change_parameter(void)
     edit_track_parameter((short)index, 0);
 }
 
+/* The cursor button, held down: the right button scrubs from the editor cursor, the left drags it. */
 static void move_cursor(void)
 {
     do {
@@ -64,6 +72,7 @@ void main_button_command(short button)
         main_track_click();
         return;
     }
+    /* A click right of the parameter labels steps the value; on the label the step is 0. */
     if (button >= first_parameter_item && button < first_parameter_item + parameter_rows) {
         short step = st_word(st_track_label_x_word) < st_word(st_mouse_x_word) ? mouse_value_step() : 0;
         edit_track_parameter((short)(button - first_parameter_item), step);
@@ -86,6 +95,7 @@ void main_button_command(short button)
         channel_flags_click(0, channel_count);
         break;
     case mute_first:
+        /* Right Shift + right click: shows every alert of the language text. */
         if (modifiers() == 1 && buttons() == 2)
             test_all_messages();
         else
@@ -138,6 +148,8 @@ void main_button_command(short button)
         dispatch_page_key();
         break;
     case quantize_button:
+        /* A key or plain click quantizes the track (the right button with mode 99); a click with a
+           modifier key edits the slot quantize instead. */
         if (!modifiers() || !buttons())
             quantize_current_track(buttons() == 2 ? direct_quantize : 0);
         else

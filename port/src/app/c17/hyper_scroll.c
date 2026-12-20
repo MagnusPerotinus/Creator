@@ -2,18 +2,18 @@
 #include "hyper_edit.h"
 
 enum {
-    previous_page = 0x6300,
+    previous_page = 0x6300,  /* scan codes of keypad ( and ), without modifiers: one bar back / on */
     next_page = 0x6400,
-    scroll_limit = 0xfd8f0,
-    leading_margin = 17,
+    scroll_limit = 0xfd8f0,  /* the view does not scroll to positions from here on */
+    leading_margin = 17,     /* no scroll while tick + 17 >= view start and tick + 32 < view end */
     trailing_margin = 32,
     minimum_thumb = 17,
     drag_scale = 18,
-    hand_cursor = 3,
+    hand_cursor = 3,         /* GEM POINT_HAND */
     xor_mode = 3,
     replace_mode = 1,
-    redraw_toolbar = 6,
-    last_update = 25
+    redraw_toolbar = 6,      /* st_header_redraw_word value that redraws the header titles too */
+    last_update = 25         /* highest notify_editors code */
 };
 
 /* 0x119A74 scroll_list_to_position */
@@ -96,6 +96,7 @@ void redraw_list_after_scroll(void)
     restore_mouse_shape(redraw_list_editor());
 }
 
+/* Make `first` the top row shown, limited so the last row still fills the pane. */
 static void set_first_row(int first)
 {
     if (first < 0)
@@ -112,6 +113,7 @@ static void set_first_row(int first)
 }
 
 /* 0x119C86 drag_list_scrollbar */
+/* A click above or below the thumb pages by the visible rows; on the thumb it drags. */
 void drag_list_scrollbar(void)
 {
     short start_y = st_word(st_mouse_y_word);
@@ -187,6 +189,8 @@ static void dispatch_click(void)
 }
 
 /* 0x11ADAA dispatch_list_editor_update */
+/* Hyper Edit's handler for the editor notification codes (notify_editors): follow the cursor, redraw,
+   blink the cursor bar, follow the transport (10), mouse click (11), page keys (12), layout (13, 18, 19). */
 void dispatch_list_editor_update(short action)
 {
     if (action < 0 || action > last_update)

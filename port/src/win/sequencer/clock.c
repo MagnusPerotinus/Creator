@@ -3,8 +3,8 @@
 
    On the ST the clock is MFP Timer A: svc 0x13 installs the interrupt routine with Xbtimer, svc 0x37 sets the
    timer's prescaler and count (MFP registers 0xFFFA19 / 0xFFFA1F) and the scale 0x4A0D4. Every timer
-   interrupt adds the step 0x4A0BE (from the tempo, FUN_00047266) to the 16-bit phase 0x4A0C2; each carry is
-   one sequencer tick (192 per quarter note): the song position (LOADER_VARS 0x10) moves on and the play
+   interrupt adds the step 0x4A0BE (from the tempo, FUN_00047266 set_rate_from_tempo) to the 16-bit phase
+   0x4A0C2; each carry is one sequencer tick (192 per quarter note): the song position (LOADER_VARS 0x10) moves on and the play
    routine runs. Tempo 120.00 (12000) with the internal timer (153600 Hz / 110) gives 384 ticks a second.
 
    Here a thread replaces the timer: it counts the interrupts that are due from the timer's rate and runs them
@@ -116,7 +116,7 @@ constexpr unsigned follow_total_step = 8;
 constexpr unsigned shift_mask = 15;
 constexpr unsigned note_count_step = 7;
 constexpr std::uint32_t tap_timeout = 350;        /* 200 Hz ticks: more than 1.75 s between taps starts again */
-constexpr std::uint32_t tap_tempo_factor = 6250;
+constexpr std::uint32_t tap_tempo_factor = 6250;  /* ticks per 200 Hz tick to BPM * 100: 200 * 60 * 100 / 192 */
 constexpr int slow_down_step = -0x20;
 constexpr unsigned early_clock_ticks = 3;
 constexpr int early_clock_extra = 900;
@@ -125,8 +125,8 @@ constexpr int late_clock_step = 4;
 constexpr int tempo_event_every = 5;              /* clocks between tempo events (mode 0xA3) */
 constexpr int tempo_event_first = 6;
 constexpr unsigned lag_limit_ticks = 3000;        /* pending ticks: too far behind */
-constexpr int lag_restart = 0x300;
-constexpr std::int32_t lag_relocate = 0x600;
+constexpr int lag_restart = 0x300;                /* pending ticks left after a restart (a bar of 4/4) */
+constexpr std::int32_t lag_relocate = 0x600;      /* song position this far ahead of the play position: locate */
 constexpr int status_held = 4;                    /* status_word: a tick came while the clock was held */
 constexpr int status_table_error = 0x28;
 
@@ -297,7 +297,7 @@ void follow_tempo(unsigned steps)                 /* FUN_00040EBC: outside steps
     record_tempo_change();
 }
 
-/* ---- notes from MIDI in as outside steps (FUN_00040CB6) ---- */
+/* ---- notes from MIDI in as outside steps (FUN_00040CB6, clock_note_step) ---- */
 
 void step_done(unsigned steps, unsigned per_step)   /* 0x40EA2 */
 {
@@ -880,6 +880,8 @@ long svc_37()                                     /* 0x471C6: timer resolution *
     constexpr Resolution table_1{0x26, 0x99, 0x51EB};
     constexpr Resolution table_other{0x20, 0x80, 0x4444};
     constexpr unsigned divide_by_16 = 3;          /* 0xFFFA19 = 3, 0xFFFA1F = data */
+    /* each count and scale make tempo 120.00 about 384 ticks a second: 2457600 / 16 / data interrupts, phase step
+       tempo * scale / 10000 */
 
     Resolution chosen = internal;                 /* (with the Unitor it first reads 0xFA8029) */
     if (loader_has_bits(var::clock_flags, timer_table_bit)) {

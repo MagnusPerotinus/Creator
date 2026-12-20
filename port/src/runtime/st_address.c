@@ -25,6 +25,7 @@ static size_t region_count;
 static size_t cursor_count;
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
+/* Fixed regions (st_map_data) and cursor routines (st_map_cursor) with chosen Atari addresses. */
 static int overlaps(uintptr_t start, size_t length, uintptr_t other, size_t other_length)
 {
     return start <= other ? other - start < length : start - other < other_length;
@@ -124,6 +125,9 @@ int st_try_cursor(uint32_t address, st_cursor_fn *callback)
 
    Readers share immutable entries. Only adding a new reservation takes the
    lock. No pointer is narrowed and ASLR remains enabled. */
+/* host_start..host_limit: the Atari address range handed out for host reservations, in registration order.
+   first_host_pointer: values below 16 MB are passed through unchanged as plain numbers.
+   reservation_mask: each reservation starts on a 64 KB boundary, like a Windows allocation base. */
 enum { host_capacity = 4096, host_start = 0x10000000, host_limit = 0x70000000 };
 enum { first_host_pointer = 0x1000000, reservation_mask = 0xffffu };
 /* The host publishes the same mapping to every thread for the process lifetime. */
@@ -147,6 +151,8 @@ static int find_host_address(uintptr_t pointer, uint32_t *encoded)
     return 0;
 }
 
+/* The Atari address of a host pointer outside the mapped regions; maps its whole Windows allocation on first
+   use. Aborts if a real pointer cannot be encoded. */
 static uint32_t register_host_address(uintptr_t pointer)
 {
     uint32_t encoded = 0;

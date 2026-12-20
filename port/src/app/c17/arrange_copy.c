@@ -3,22 +3,22 @@
 #include "arrange_commands.h"
 
 enum {
-    copy_dialog = -8,
+    copy_dialog = -8,           /* negative: entry 8 of the program's own tree table, not the resource */
     dialog_left = 360,
     dialog_top = 30,
     dialog_fields = 6,
-    accepted = -99,
+    accepted = -99,             /* field page result for the Return key */
     copy_button = 11,
     default_pattern = 11,
     word_bits = 16,
-    default_end = 0xc00,
+    default_end = 0xc00,        /* 4 bars of 768 ticks */
     first_track_row = 64,
     pattern_limit = 100,
-    record_object = 1,
-    name_offset = 22,
+    record_object = 1,          /* the record buffer, used here as work space */
+    name_offset = 22,           /* object header offset of the track name */
     name_length = 8,
-    channel_parameter = 3,
-    loop_parameter = 18,
+    channel_parameter = 3,      /* object header byte 3: port (bits 5-7) and channel */
+    loop_parameter = 18,        /* object header word 0x12: loop */
     release_limit = 0xffff0,
     begin_edit = 1,
     end_edit = 2
@@ -28,6 +28,7 @@ enum {
 void arrange_copy_command(void)
 {
     if (!st_word(st_arrange_destination_word)) {
+        /* First use: destination pattern 11, last track 16, 0xC00 (4 bars) in the end's low word. */
         st_put_word(st_arrange_destination_word, default_pattern);
         uint32_t previous = (uint16_t)st_long(st_arrange_end_long);
         be_write32(atari_mem + st_arrange_end_long, previous << word_bits | default_end);
@@ -62,6 +63,7 @@ static short prepare_header(short source, short target)
     return replacing ? undo_object : source;
 }
 
+/* Same channel as the destination: copy. Otherwise ask once per track (alert button 1 = skip). */
 static bool include_channel(short source)
 {
     short channel = track_parameter_get(channel_parameter, source);
@@ -72,6 +74,7 @@ static bool include_channel(short source)
     return st_word(st_arrange_copy_mode_word) != 1;
 }
 
+/* Move the source events in [start, stop) by the column offset into the work copy. */
 static void append_events(long start, long stop)
 {
     st_put_word(st_segment_copy_word, 0);
@@ -119,6 +122,8 @@ static bool copy_occurrence(short track, short target, long begin, long end, sho
     return !check_edit_allowed();
 }
 
+/* Keep the work buffer as the destination track (svc 0x0B), give it the source's name and the
+   copy tag, sort it (svc 0x1E) and switch its loop off. */
 static void finish_copy(short target, short name_source)
 {
     if (!svc_0B(target)) {

@@ -2,12 +2,20 @@
    moves track data before the UI merges, names or reindexes it. */
 #include "song_panel.h"
 
+/* finish_recording results; reference_object: the object that holds a recorded sync reference;
+   track_name: object offset of the name (svc_15); channel_field, sync_format, sync_flags: track
+   parameters; keep_flags: bits of the channel parameter kept after an overdub;
+   sync_prompt: atari_mem offset of the alert text asked after a reference recording (ST 0x131F68);
+   sync_reset: key code (ST Undo key, scan 0x61) passed to svc_0C when that alert is answered
+   with button 1. */
 enum {
     finish_normal = 1, punch = 2, overdub = 8, reference = 16,
     reference_object = 5, track_name = 22, channel_field = 3, keep_flags = 0xe0,
     sync_format = 5, sync_flags = 6, sync_prompt = 0x31f68, sync_reset = 0x6100
 };
 
+/* Chooses the finish action from the sync/record mode: external mode 1 normal, a recording
+   over existing data punches in, mode 2 overdubs, mode 4 records the sync reference. */
 static short recording_action(short *object, short external)
 {
     if (external == 1)
@@ -69,7 +77,10 @@ static void finish_reference(void)
         svc_0C(sync_reset);
 }
 
-/* 0x1074B6 finish_recording */
+/* 0x1074B6 finish_recording
+   Keeps the take with svc_0B (record buffer, object 1, becomes the target; the old events go to
+   the undo object), then names it and merges, punches or builds the sync reference. Objects 0
+   and 1 cannot be record targets. */
 short finish_recording(short from, short target, short mode)
 {
     enum { clear_record_bits = 0x7f7f };

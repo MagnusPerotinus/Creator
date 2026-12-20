@@ -44,7 +44,9 @@ void fill_level_meter_rectangle(short level, short limit, short left, short bott
     rectangle(left, bottom - st_word(st_meter_depth_word) + 2, left + level, bottom, true);
 }
 
-/* 0x11709E draw_level_meter */
+/* 0x11709E draw_level_meter
+   An active meter jumps to the level (out of range means full); an inactive one falls by one pixel per
+   call. peak is the big-endian word holding the drawn width. alternate draws with fill style 1. */
 void draw_level_meter(short active, short alternate, short level, void *peak, short left, short bottom, short limit)
 {
     if (!active) {
@@ -66,7 +68,9 @@ void draw_level_meter(short active, short alternate, short level, void *peak, sh
         vsf_style(st_word(st_vdi_word), meter_style);
 }
 
-/* 0x117516 draw_page_output_name */
+/* 0x117516 draw_page_output_name
+   Draws the 16 output names of the page's current bank (32 names per bank) as five-character labels;
+   nothing when the page's output byte is 15 or more. */
 void draw_page_output_name(void)
 {
     const unsigned char *data = st_cell_pointer(st_page_data_long);

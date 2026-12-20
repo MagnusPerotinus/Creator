@@ -23,6 +23,8 @@ void blit_font_glyphs(short columns, short small, void *text, void *destination)
     }
 }
 
+/* Draw text straight into screen memory (inverted for boxed text); with another font or clipping set,
+   VDI draws it instead. Rows outside the clip area are skipped whole. */
 static short draw_glyphs(short left, short baseline, void *text, int inverse)
 {
     if (st_word(st_font_override_word) || st_word(st_clipping_word)) {

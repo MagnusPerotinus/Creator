@@ -6,6 +6,11 @@
 #include <string.h>
 #include <windows.h>
 
+/* Stages of the current request. Menu click: dropdown, move_item, highlight, click_item, selection.
+   Load / save: menu, selector, (backup_prompt, confirm_backup,) opening, transferring, closing, then page
+   (load, and startup from the beginning) or main_page (save), and complete. On page an open NOTEPAD is first
+   closed through press_exit, exiting, release_exit, main_page. The *_item, *_exit and
+   confirm_backup stages hand an action to the worker in script_wait; the others wait for the GEM thread. */
 enum stage {
     idle, dropdown, move_item, highlight, click_item, selection,
     menu, menu_handler, selector, backup_prompt, confirm_backup, opening, transferring, closing,
@@ -203,6 +208,7 @@ void script_alert(const char *text, int default_button)
     if (!enabled)
         return;
     AcquireSRWLockExclusive(&lock);
+    /* the file selector's overwrite alert; its default (3rd) button is RENAME; Return chooses it */
     if (request.stage == backup_prompt && default_button == 3 && text &&
         strstr(text, "FILE EXISTS!") && strstr(text, "[Cancel|Delete|RENAME]")) {
         request.stage = confirm_backup;

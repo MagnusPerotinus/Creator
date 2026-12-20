@@ -5,6 +5,8 @@
 
 #include "song_panel.h"
 
+/* Values below 0x100 are GEM object indices in the main page tree; 0x270c-0x270f and 0x2b67 are
+   synthetic commands that no object has. */
 enum main_button {
     go_to_grid = 0x21, punch_button = 0x2a, undo_track = 0x2c, record_ready = 0x2d,
     record_button = 0x2f, rewind_button = 0x31, forward_button = 0x33,
@@ -21,11 +23,13 @@ enum main_button {
     next_track = 0x270f, record_alternate = 0x2b67
 };
 
+/* Mouse button mask: 1 left, 2 right, 3 both. */
 static inline short buttons(void)
 {
     return st_word(st_mouse_buttons_word);
 }
 
+/* Kbshift-style modifier bits: 1 right Shift, 2 left Shift (shift_keys = 3), 4 Control, 8 Alternate. */
 static inline short modifiers(void)
 {
     return st_word(st_event_keys_word);

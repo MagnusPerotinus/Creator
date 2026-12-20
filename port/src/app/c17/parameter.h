@@ -20,6 +20,7 @@ enum {
     one_digit = 7,
     binary = 2,
     channel_bits = 15,
+    /* draw_parameter_field format numbers. */
     short_transform = 0xa3,
     timecode_format = 0x43,
     bar_number_format = 0x47,
@@ -28,8 +29,11 @@ enum {
     seconds_format = 0x41,
     grid_delay = 0x1e1,
     plain_delay = 0x16,
-    glyph_delay = 0x17,
-    delay_format = 0x18,
+    glyph_delay = 0x17,     /* like plain_delay, drawn with the remapped digit glyphs */
+    delay_format = 0x18,    /* a grid value, or milliseconds when st_delay_ms_word is set */
+    /* Offsets in atari_mem (ST 0x13xxxx data). display_division is a two-character text
+       drawn before a grid denominator or power of two; the sync_* entries are resource text
+       keys for find_text, shown when resolve_sync_time_reference fails with error 1, 2, 3+. */
     display_division = 0x317f6,
     sync_missing = 0x31856,
     sync_unresolved = 0x31859,

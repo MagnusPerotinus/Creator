@@ -2,16 +2,17 @@
 #include "pattern_panel.h"
 
 enum {
-    last_paired_pattern = 98,
-    record_count = 20,
+    last_paired_pattern = 98,   /* highest pattern allowed while st_last_row_word >= 16 */
+    record_count = 20,          /* dongle_low_byte arguments for the record base check */
     record_challenge = 30,
     decimal_base = 10,
-    pattern_number_item = 0x6c,
-    digit_interval = 120,
+    pattern_number_item = 0x6c, /* main tree object showing the pattern number */
+    digit_interval = 120,       /* st_digit_timeout_word count in which a second digit may follow */
     bookmark_count = 11,
-    clear_prompt_offset = 6,
-    special_event = 0x70,
+    clear_prompt_offset = 6,    /* offset of the clear-bank alert in the st_original_text block */
+    special_event = 0x70,       /* status nibble of Creator's own (non-MIDI) events */
     controller_event = 0xb0,
+    /* Special events 58..67 except 64 are, like controllers, checked for a continuation record. */
     first_extended = 58,
     last_extended = 67,
     single_value = 64
@@ -91,7 +92,8 @@ short require_selected_pattern(void)
     return 0;
 }
 
-/* 0x12213E enter_pattern_digit */
+/* 0x12213E enter_pattern_digit
+   The first digit selects pattern 0..9; a second digit before the timeout makes a two-digit number. */
 void enter_pattern_digit(short digit)
 {
     if (decoded(st_recording_ptr))
@@ -108,7 +110,8 @@ void enter_pattern_digit(short digit)
         st_put_word(st_refresh_pending_word, 1);
 }
 
-/* 0x122C68 access_arrange_bookmark */
+/* 0x122C68 access_arrange_bookmark
+   Stores the arrange cursor as an offset in bookmark index (0..10), or moves the cursor to it. */
 void access_arrange_bookmark(short store, short index)
 {
     if (index < 0 || index >= bookmark_count)
@@ -130,7 +133,9 @@ void access_arrange_bookmark(short store, short index)
     redraw_editor();
 }
 
-/* 0x106F16 handle_extended_event_column_key */
+/* 0x106F16 handle_extended_event_column_key
+   For an event followed by a continuation record, scans the matching event column (Shift kept)
+   and returns 1; otherwise returns 0 with the cursor unchanged. */
 short handle_extended_event_column_key(void)
 {
     st_run_cursor(st_decode_callback);

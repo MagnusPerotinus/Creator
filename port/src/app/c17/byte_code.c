@@ -5,6 +5,9 @@
 #include "st_memory.h"
 #include <string.h>
 
+/* The interpreter block: the input bank at 0, the output bank at output_bank, pointers to the flag
+   words and to the program at flags_slot and program_slot. bit_program is the ST address of the
+   program's built-in byte code that the run_bits opcode runs. Opcodes 0x4F-0x69 are reserved. */
 enum {
     output_bank = 0x14, flags_slot = 0x28, program_slot = 0x2c,
     bit_program = 0x346ca, flag_bytes = 12, carry_bytes = 64,
@@ -188,7 +191,8 @@ void interpret_byte_code(void)
     execute(input, st_read_pointer(input + flags_slot), st_read_pointer(input + program_slot));
 }
 
-/* 0x124CF6 encode_text_codes */
+/* 0x124CF6 encode_text_codes: map characters above 127 through the event character table; one that
+   stays above 127 is written as an escape byte (10) and its low seven bits. */
 void encode_text_codes(void *source, void *destination)
 {
     const unsigned char *text = source;

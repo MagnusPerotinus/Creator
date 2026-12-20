@@ -2,6 +2,9 @@
    temporary object. Preserve both working headers across a load. */
 #include "song_files.h"
 
+/* invalid_link, before_directory and after_directory are load error codes left in the loader status word;
+   size_parameter is the track parameter holding the header size: older files have original_size (32)
+   and get added_bytes inserted to reach file_header_size. */
 enum {
     object_screen = 4, invalid_link = 41, before_directory = 42, after_directory = 43,
     link_field = 20, size_parameter = 2, original_size = 32, added_bytes = 12,
@@ -57,6 +60,8 @@ short convert_song_format(short object)
     return 1;
 }
 
+/* The file was read into object 1: end it with three end markers, bring its header up to date, let the
+   loader take it as `object` (svc_0B) and restore the two working headers. */
 static void finish_object(short object, uint32_t end, const unsigned char *saved)
 {
     end &= ~1u;

@@ -3,11 +3,18 @@
 
 #include <stdarg.h>
 
+/* source_right, destination_left, destination_right: byte offsets of x2, and of
+   the destination x1 and x2, in a VDI copy rectangle (pxyarray).
+   indirect_list: set_objects_hidden flag; the field numbers come from a word list.
+   transpose_fields: byte offset of the field table in st_length_fields_words.
+   transpose_dialog: resource tree number; transpose_data: song header offset. */
 enum {
     transpose_count = 6, redraw_margin = 3, source_right = 4, destination_left = 8, destination_right = 12,
     indirect_list = 0x100, transpose_fields = 0xae * 2, transpose_dialog = 21, transpose_data = 0x42
 };
 
+/* Set the hidden flag of a page field's object; redraw the page if it changed
+   while the page values are on screen. */
 static void show_field(void *tree, short index, int hidden)
 {
     unsigned char *fields = st_cell_pointer(st_page_table_long);
@@ -63,7 +70,9 @@ void edit_disable_transpose(void)
     run_dialog_default(transpose_dialog, 0, 0, atari_mem + st_length_fields_words + transpose_fields, data, transpose_count);
 }
 
-/* 0x117FB8 update_panel_object_visibility */
+/* 0x117FB8 update_panel_object_visibility
+   Show (action 0) or hide an object and redraw it with a small margin; both_buttons
+   only redraws. Returns 0 when the visibility was already right. */
 short update_panel_object_visibility(short action, short item, void *tree)
 {
     if (action != both_buttons) {
@@ -89,7 +98,7 @@ void copy_raster_block(short unused_x, short unused_y, long coordinates, short s
     int width = be_read16(points + source_right) - be_read16(points);
     be_write16(points + destination_right, (uint16_t)(be_read16(points + destination_left) + width));
     uint32_t source = ((uint32_t)(uint16_t)source_high << word_bits_in_long) | (uint16_t)source_low;
-    vro_cpyfm(st_word(st_vdi_word), 3, (void *)points, (void *)st_pointer(source),
+    vro_cpyfm(st_word(st_vdi_word), 3, (void *)points, /* mode 3: replace */ (void *)st_pointer(source),
               (void *)st_pointer((uint32_t)destination));
 }
 

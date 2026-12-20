@@ -103,10 +103,13 @@ LineaState &linea()
     return state;
 }
 
+/* Fills the fonthdr of system font `index`: metrics, its offset table, its packed glyph form and the link to the
+   next font. */
 void set_font(LineaState &state, std::size_t index)
 {
     constexpr short pattern = 0x5555;             /* lighten and skew masks */
-    constexpr short monospaced = 0x0C;            /* flags: horizontal offsets not used, monospaced */
+    constexpr short monospaced = 0x0C;            /* flags bit 2: Motorola byte order, bit 3: monospaced
+                                                     (bit 1 clear: no horizontal offset table; bit 0: system font) */
 
     const FontSize &size = font_sizes.at(index);
     const auto width = static_cast<short>(size.width);
@@ -165,14 +168,14 @@ const unsigned char *linea_font(int index, int *width, int *height, int *form_wi
 void linea_get_vars()
 {
     /* Line-A variables of ST high resolution */
-    constexpr std::ptrdiff_t v_planes = 0x00;
+    constexpr std::ptrdiff_t v_planes = 0x00;     /* bit planes */
     constexpr std::ptrdiff_t v_lin_wr = 0x02;     /* bytes per screen line */
     constexpr std::ptrdiff_t v_cel_ht = -0x2E;    /* text cell height */
     constexpr std::ptrdiff_t v_cel_mx = -0x2C;    /* last text column */
     constexpr std::ptrdiff_t v_cel_my = -0x2A;    /* last text line */
-    constexpr std::ptrdiff_t v_rez_hz = -0x0C;
-    constexpr std::ptrdiff_t v_rez_vt = -0x04;
-    constexpr std::ptrdiff_t bytes_lin = -0x02;
+    constexpr std::ptrdiff_t v_rez_hz = -0x0C;    /* screen width in pixels */
+    constexpr std::ptrdiff_t v_rez_vt = -0x04;    /* screen height in pixels */
+    constexpr std::ptrdiff_t bytes_lin = -0x02;   /* bytes per screen line (copy of v_lin_wr) */
     constexpr short screen_width = 640;
     constexpr short screen_height = 400;
     constexpr short line_bytes = 80;

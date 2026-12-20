@@ -2,6 +2,7 @@
    pointers. Keep the two layouts separate when indexing the ST image. */
 #include "parameter.h"
 
+/* draw_parameter_field format numbers handled here, then layout constants. */
 enum {
     ratio_label = 0x5,
     note_name = 0x6,
@@ -30,6 +31,7 @@ enum {
     centered_number = 0x38,
     octave_name = 0xa5,
     extended_status = 0x165,
+    /* Choice formats: 0x50..0x77 two names, 0x78..0x95 four names, 0x96..0x99 one boxed name. */
     binary_choices = 0x50,
     choice_end = 0xa0,
     even_byte_mask = 0xfe,
@@ -40,7 +42,7 @@ enum {
     groove_scratch = 30,
     note_on_status = 8,
     center_value = 50,
-    port_bits = 0xe0,
+    port_bits = 0xe0,       /* channel_format: output port (A, B, ...) in bits 5-7, channel in bits 0-4 */
     port_shift = 5,
     channel_count = 16,
     key_width = 5,
@@ -48,13 +50,16 @@ enum {
     octave_size = 12,
     four_choices = 0x78,
     single_names = 0x96,
-    image_choice = 0x7c,
-    store_prefix = 0x79,
+    image_choice = 0x7c,    /* four-way choice whose value 4 shows "IMG" */
+    store_prefix = 0x79,    /* four-way choice that also stores its value in st_prefix_byte */
+    /* Grid values: -18..-1 preset grids, 0..16 user grids (draw_grid_label). */
     preset_count = 18,
     user_count = 16,
-    ordinary_grids = 10,
-    groove_name = 50,
-    status_limit = 19,
+    ordinary_grids = 10,    /* lower grids are drawn as denominators; higher ones name user grids or grooves */
+    groove_name = 50,       /* offset of the name in a groove table */
+    status_limit = 19,      /* last entry of the status name table */
+    /* Status label numbers are status byte >> 4: 8..10 (note off, note on, poly pressure)
+       show a note name, 11 (control change) a controller name. */
     controller_status = 11,
     controller_left = 40,
     sync_left = 43,
@@ -63,7 +68,7 @@ enum {
     hex_shift = 4,
     note_width = 4,
     uppercase_offset = 'A',
-    zero_label = 0x3180e
+    zero_label = 0x3180e    /* atari_mem offset of the text format 1 shows for 0 (ST 0x13180E) */
 };
 
 static unsigned char *table_string(enum st_cell table, long index)
@@ -71,6 +76,8 @@ static unsigned char *table_string(enum st_cell table, long index)
     return st_read_pointer(atari_mem + table + (short)((uint32_t)index * 4));
 }
 
+/* Draws name number selected of a choice. The difference of consecutive offset bytes is the name
+   length; the choice's count names start at count * offset in the string block. */
 static short choice(struct parameter field, enum st_cell offsets, enum st_cell strings,
                     int index, int count, int selected)
 {
@@ -143,6 +150,7 @@ static short status_data(struct parameter field)
     return field_digits(field, -2 * label_width, (short)field.value, 2);
 }
 
+/* Sync source: 0 and 1 from the name table, 2 SMPTE with LTC (and TCM), 3 SCAN and 4 LOCK with VITC. */
 static short sync_label(struct parameter field)
 {
     if (field.value < 2)
@@ -237,6 +245,7 @@ short draw_character_label(struct parameter field, bool small)
     return select_screen_font(1);
 }
 
+/* value % tempo_scale is a grid: a denominator, or above 10 the name of a groove table. */
 static short groove_label(struct parameter field)
 {
     short value = (short)field.value;

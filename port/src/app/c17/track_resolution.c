@@ -3,6 +3,12 @@
    opening the editor or tagging the tracks. */
 #include "song_panel.h"
 
+/* halve_ticks, all_tracks: double_half_command mode bits. resolution_field: song
+   header byte with the double resolution flag. header_field: track parameter that
+   equals object_header for a valid object. object_limit: first object number past
+   the last track. check_from: tick from which a track asks before doubling, as
+   its events may then pass the end of the song. locator_count: locator pairs in
+   the song header, four bytes each. */
 enum {
     halve_ticks = 1, all_tracks = 0x40, last_tick = 0xffff0, maximum_port = 31,
     track_loop = 18, resolution_field = 0x32f, header_field = 2, object_limit = 0x650,
@@ -22,6 +28,8 @@ static long scale_position(long tick, bool halve)
     return scaled > last_tick ? last_tick : scaled;
 }
 
+/* A pattern event may be followed by a continuation record holding a position;
+   scale that position too. */
 static void scale_arrange_offset(bool halve)
 {
     decode_at(st_cursor_value() + record_size);
@@ -76,6 +84,7 @@ void double_half_command(short object, short mode)
         }
     }
     set_decoded(st_relocate_ptr, relocation_mask);
+    /* Halving the ticks doubles the speed, hence the "double" tag. */
     set_track_name_tag(object, atari_mem + (halve ? st_double_tag_text : st_half_tag_text));
 }
 
@@ -135,7 +144,9 @@ static void scale_locators(bool halve)
     }
 }
 
-/* 0x121EC6 set_double_resolution */
+/* 0x121EC6 set_double_resolution
+   Switch the song between normal and double resolution by scaling every track,
+   the bar length, the locators and the grid ticks. */
 void set_double_resolution(short enabled)
 {
     if (enabled == decoded(st_double_rate_ptr) || (enabled && !confirm_long_tracks()))
@@ -161,6 +172,7 @@ void set_double_resolution(short enabled)
 /* 0x1220AE double_resolution_command */
 void double_resolution_command(void)
 {
+    /* Alert button 1 is normal, 2 double; the current setting is the default. */
     short initial = (short)((decoded(st_double_rate_ptr) & 1) + 1);
     set_double_resolution((short)(alert_from_text(initial, atari_mem + st_resolution_change_key_byte) - 1));
 }

@@ -6,14 +6,14 @@ enum {
     slider_scale = 1000,
     minimum_thumb = 16,
     invalid_position = -999,
-    slider_size = 16,
-    slider_position = 9,
+    slider_size = 16,               /* wind_set WF_VSLSIZE */
+    slider_position = 9,            /* wind_set WF_VSLIDE */
     redraw_depth = 8,
     extra_height = 18,
     frame_inset = 6,
     toolbar_item = 34,
     full_rows = 11,
-    repaint = 18
+    repaint = 18                    /* notify_editors reason */
 };
 
 /* 0x12F0A6 set_window_slider */
@@ -41,6 +41,7 @@ void update_list_slider(short force)
     long count = st_long(st_edited_count_long);
     long index = pc_ldiv((long)st_cursor_value() - st_long(st_object_events_ptr), record_size);
     if (!st_word(st_editor_open_word)) {
+        /* Arrange: one row per four-record entry. */
         count >>= 2;
         index >>= 2;
     }
@@ -79,7 +80,7 @@ void redraw_editor_if_open(void)
         redraw_editor();
 }
 
-/* 0x123422 redraw_editor_in_play_mode */
+/* 0x123422 redraw_editor_in_play_mode: redraw as under external sync (the flag is set meanwhile). */
 void redraw_editor_in_play_mode(void)
 {
     short saved = decoded(st_external_sync_ptr);
@@ -98,6 +99,7 @@ static void fill_area(int left, int top, int right, int bottom)
     vr_recfl(st_word(st_vdi_word), bounds);
 }
 
+/* Clear the list, draw the shaded bar right of it and, without the score, clear below the list. */
 static void clear_event_area(void)
 {
     int left = st_word(st_arrange_x_word) - editor_margin;

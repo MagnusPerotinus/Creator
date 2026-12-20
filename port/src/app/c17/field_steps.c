@@ -3,16 +3,17 @@
 #include "field_edit.h"
 
 enum {
-    beat_end = 60,
+    /* Pixel edges of the parts of a field, from its left: a click left of an edge steps that part */
+    beat_end = 60,           /* bars | beats | grid steps | ticks (past grid_end) */
     grid_end = 84,
     tempo_minute_end = 44,
     tempo_second_end = 76,
     tempo_numerator = 6000,
     tempo_divisor = 3125,
-    minute_end = 42,
+    minute_end = 42,         /* hours | minutes | seconds | frames | subframes */
     second_end = 66,
     frame_end = 86,
-    subdivisions = 80,
+    subdivisions = 80,       /* step of the frame part (subframes per frame) */
     seconds_per_hour = 3600,
     seconds_per_minute = 60,
     scale_threshold = 15000,
@@ -23,11 +24,12 @@ enum {
     note_format = 6,
     transpose_field = 3,
     semitones = 12,
+    /* Bounds of the fields whose maximum word is one of the special limits in field_edit.h */
     max_song_tick = 0xfe1f0,
     max_time = 269999999,
     min_time = -64800000,
-    min_tempo = 250000,
-    max_tempo = 2500000,
+    min_tempo = 250000,      /* 25 BPM in 1/10000 BPM */
+    max_tempo = 2500000,     /* 250 BPM */
     min_signed = -990000,
     max_signed = 9990000
 };
@@ -169,7 +171,7 @@ long limit_field_value(long value, void *descriptor)
 long step_field_value(long value, long step, void *descriptor)
 {
     short maximum = descriptor_word(descriptor, field_maximum);
-    if (maximum < 4 && step == 1) {
+    if (maximum < 4 && step == 1) { /* small choice fields wrap round to 0 */
         long next = (long)((uint32_t)value + 1);
         return next > maximum ? 0 : next;
     }

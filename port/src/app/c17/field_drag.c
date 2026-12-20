@@ -3,20 +3,20 @@
 #include "field_edit.h"
 
 enum {
-    poll_limit = 170,
+    poll_limit = 170,        /* mouse reads within which a short click of the second button counts */
     left_button_mask = 1,
-    two_buttons = 3,
-    scale_unit = 16,
+    two_buttons = 3,         /* left and right button */
+    scale_unit = 16,         /* drag scale is in 1/16 value per pixel */
     format_byte = 0xff,
     min_scale = 4,
-    drag_range = 12,
-    coarse_multiplier = 10,
-    tempo_reset = 1200000,
-    drag_cursor = 5,
+    drag_range = 12,         /* without a slider, the full range takes about 12 * 16 pixels */
+    coarse_multiplier = 10,  /* both buttons: ten times faster */
+    tempo_reset = 1200000,   /* 120 BPM in 1/10000 BPM: what a tempo field resets to */
+    drag_cursor = 5,         /* GEM THIN_CROSS */
     arrow_cursor = 0,
-    mouse_visible = 2,
+    mouse_visible = 2,       /* st_mouse_hide_word states */
     mouse_hidden = 3,
-    refresh_period = 16
+    refresh_period = 16      /* call the page's wait hook every 16th loop */
 };
 
 /* 0x1040BA wait_for_drag_button_change */
@@ -93,6 +93,8 @@ long drag_field_value(long value, long step, short left, void *descriptor, void 
         read_mouse();
         short buttons = st_word(st_mouse_buttons_word);
         bool changed = previous != buttons;
+        /* A short click of the second button while dragging resets the value (or Control held);
+           holding both buttons drags ten times faster. */
         bool reset = changed && held && buttons == two_buttons && wait_for_drag_button_change();
         if (changed && !reset) {
             previous = buttons;

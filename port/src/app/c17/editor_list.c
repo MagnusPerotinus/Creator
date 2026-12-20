@@ -1,13 +1,16 @@
 /* Arrangement list editing, row highlights and GEM object lists. */
 #include "song_panel.h"
 
+/* typed_pattern: a step of 30000 or more carries a typed pattern number (step - 30000). */
 enum {
     drag_polls = 651, hold_right = 16, hold_left = 32, drop_right = 48, drop_left = 96,
     highlight_width = 184, rectangle_bytes = 8, bottom_offset = 6, error_point = 200,
     typed_pattern = 30000, time_column = 0, name_column = 1, pattern_column = 2
 };
 
-/* 0x103232 drag_list_item */
+/* 0x103232 drag_list_item: when the left button stays down near the row for 651 polls, drag the row's
+   outline (FLAT_HAND); returns 0 if dropped near its place, else 1, or 2 when the right button was
+   also down. */
 short drag_list_item(short left, short baseline, short width, void *out_x, void *out_y, short height)
 {
     if (st_word(st_mouse_buttons_word) != 1)
@@ -62,12 +65,14 @@ short invert_event_row(void)
     be_write16(box + 4, (uint16_t)(left + highlight_width - 1));
     be_write16(box + bottom_offset, (uint16_t)(top + st_word(st_font_height_word) - 1));
     short handle = st_word(st_vdi_word);
-    vswr_mode(handle, 3);
+    vswr_mode(handle, 3);           /* XOR a solid box, then back to replace mode */
     vsf_interior(handle, 1);
     vr_recfl(handle, box);
     return vswr_mode(handle, 1);
 }
 
+/* Name column: a double click renames; a drag deletes the entry when dropped right of the list,
+   otherwise copies it to the row where it was dropped. */
 static short edit_name_or_drag(void)
 {
     if (st_word(st_clicks_word) == 2) {
@@ -98,6 +103,8 @@ static short edit_pattern_number(short value, short step)
     return 0;
 }
 
+/* Columns 2-5 are the four Arrange columns: clicking the entry's own column edits its pattern
+   number, another column moves the entry there. */
 static short edit_pattern_column(short status, short step)
 {
     short column = st_word(st_event_column_word);

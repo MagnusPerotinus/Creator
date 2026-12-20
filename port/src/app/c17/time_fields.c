@@ -7,7 +7,7 @@ enum {
     units_per_hour = 7200000,
     units_per_minute = 120000,
     units_per_second = 2000,
-    tick_factor = 625,
+    tick_factor = 625,          /* half-millisecond units per tick at 1 BPM (192 ticks a quarter) */
     stopped_time = 100000000,
     max_reference_age = 768,
     reference_scale = 50,
@@ -18,7 +18,7 @@ enum {
     film_rate = 24,
     pal_rate = 25,
     video_rate = 30,
-    drop_frame = 2,
+    drop_frame = 2,             /* frame formats: 0 = 24, 1 = 25, 2 = 30 drop, 3 = 30 fps */
     half_word = 16,
     frame_offset = 6,
     subframe_offset = 8

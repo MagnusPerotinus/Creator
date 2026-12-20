@@ -13,24 +13,30 @@ enum {
     cell_descriptor = field_minimum,
     cell_stride = field_maximum,
     cell_size = field_multiplier,
+    /* Values of the field_flags word. */
     horizontal_cells = 3,
     vertical_cells = 4,
     field_group = 5,
-    skip_field = 0x1000,
-    character_format = 0x1a,
+    skip_field = 0x1000,      /* format bit: the field is drawn but never focused or edited */
+    character_format = 0x1a,  /* one text character per cell */
+    /* Offsets in a 24-byte GEM OBJECT: ob_flags, ob_x, ob_y, ob_width, ob_height. */
     object_flags = 8,
     object_left = 16,
     object_top = 18,
     object_width = 20,
     object_height = 22,
-    object_hidden = 0x80,
+    object_hidden = 0x80,     /* HIDETREE */
+    /* draw_frame_and_check_dongle actions: draw the focus frame, remove it. */
     frame_select = 1,
     frame_clear = 3,
+    /* Key handler results: Return, a key for the page's key hook, Shift+Return. */
     key_accept = -99,
     key_unhandled = -98,
     key_shift_accept = -97,
+    /* st_field_input_word: mouse_input is 1 (field_edit.h). */
     keyboard_input = 2,
     idle_input = 3,
+    /* Edit modes of edit_selected_page_field; 0..3 are the arrow directions. */
     initial_focus = -1,
     backspace_cell = -2,
     delete_cell = -3,

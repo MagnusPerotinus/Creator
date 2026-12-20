@@ -1,6 +1,10 @@
 /* Playback display and the transport controls on the main page. */
 #include "song_panel.h"
 
+/* *_control: transport buttons in the main tree. toggle_*: menu items in the menu tree.
+   catchup_*: how far (ticks) the followed event may lag the play position, playing / stopped.
+   offset_prompt: offset of the "go to bar" prompt in st_midi_fields_words.
+   position_bound: the end marker tick (0xFFFF0). */
 enum {
     stop_control = 53, play_control = 59, record_control = 45, sync_control = 47,
     catchup_playing = 768, catchup_stopped = 50, menu_text = 32000,
@@ -9,7 +13,9 @@ enum {
     offset_prompt = 72, position_bound = 0xffff0
 };
 
-/* 0x112E8E configure_softlink_position_display */
+/* 0x112E8E configure_softlink_position_display
+   Turns on signature changes and, once after opening, offers to switch to global positions when
+   the arrangement has a tick offset. Returns 0 when the user switched. */
 short configure_softlink_position_display(void)
 {
     if (!st_word(st_signature_changes_word)) {
@@ -27,6 +33,7 @@ short configure_softlink_position_display(void)
     return 1;
 }
 
+/* Moves the list cursor down to the next event while following playback. */
 static void follow_event(long tick)
 {
     st_put_word(st_screen_flags_word, 0);
@@ -52,7 +59,9 @@ static void follow_event(long tick)
         st_put_long(st_follow_position_state_long, 0);
 }
 
-/* 0x115B9C follow_play_position */
+/* 0x115B9C follow_play_position
+   Keeps the arrange view or the event list on the play position; the list is re-centred when
+   playback jumped back or the object changed. */
 void follow_play_position(long tick)
 {
     if (st_word(st_arrange_view_word)) {
@@ -130,7 +139,9 @@ void refresh_transport_buttons(void)
     }
 }
 
-/* 0x11CA66 update_transport_menu_text */
+/* 0x11CA66 update_transport_menu_text
+   Picks one of nine menu labels (st_key_r1..r9) by display/cycle state (row) and sync mode
+   (column: mode 2, mode 1, other); other modes without recording remove the label. */
 void update_transport_menu_text(void)
 {
     if (st_word(st_midi_panel_word))
@@ -200,7 +211,8 @@ void toggle_play_algorithm(void)
     }
 }
 
-/* 0x122C0A goto_position_command */
+/* 0x122C0A goto_position_command
+   Asks for a bar number and walks bar by bar (following signature changes) to set the song position. */
 void goto_position_command(void)
 {
     short bar = ask_number(0, st_word(st_position_left_word), st_word(st_position_top_word),
@@ -230,6 +242,8 @@ void format_signature_and_resolution(short signature, short resolution, void *de
     short_to_text(decoded(st_double_rate_ptr) ? doubled : normal, 2, text + rate_start);
 }
 
+/* Play starts at pre-roll + left locator in cycle mode, at the arrange position in arrange mode,
+   otherwise at first_bar. */
 static long start_position(void)
 {
     if (song_header_get(cycle_offset)) {

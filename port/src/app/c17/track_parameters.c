@@ -3,6 +3,11 @@
 #include "pattern_panel.h"
 #include <string.h>
 
+/* The *_control values are main page objects of the parameter labels; the first
+   (0x7b) belongs to parameter row 0. column_heading: object whose text names the
+   chosen parameter above the track list. edited_page: main page redraw flag.
+   matching_channels .. whole_song: scopes for apply_parameter_to_tracks chosen
+   by the modifier keys held while editing. */
 enum {
     channel_control = 0x7b,
     grid_control = 0x7c,
@@ -68,6 +73,9 @@ static short input_parameter(short previous, short step)
     return value;
 }
 
+/* Store the new value in the track header and carry out its side effects
+   (quantize, groove, output name, loop marker). In pattern 0 the header is also
+   copied to object 0 through the record buffer. */
 static void update_header(short object, bool populated, short previous, short value)
 {
     object_header_set(active_field(st_field_offsets_word), st_word(st_selected_track_word),
@@ -103,6 +111,8 @@ static void update_header(short object, bool populated, short previous, short va
     }
 }
 
+/* Modifier keys choose the scope: Alternate matching_channels, either Shift
+   all_channels, Alternate+left Shift whole_song, anything else none. */
 static short edit_scope(void)
 {
     read_shift_state();

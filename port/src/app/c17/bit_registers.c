@@ -6,7 +6,8 @@
 
 enum { high_bit = 31, carry_bytes = 64 };
 
-/* 0x124248 combine_bit_register_level */
+/* 0x124248 combine_bit_register_level: the carry into bit `level` of left + right, found recursively
+   from the lower bits; `ready` marks the levels already computed. */
 short combine_bit_register_level(short level, long left, long right, void *carries, void *ready)
 {
     unsigned char *carry = carries;

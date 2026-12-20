@@ -3,6 +3,11 @@
 
 #include <string.h>
 
+/* header_length: track parameter holding the object header size.
+   saved_directory: song offset of a copy of directory entry 0, restored when
+   object 1 lies below object 0. legacy_*: byte offsets in the data of object 6;
+   byte legacy_version is 0 before the upgrade. settings_version: byte offset of
+   the version byte in the settings object (7). */
 enum {
     parameter_bytes = 512, header_length = 2, saved_directory = 0x1000,
     legacy_object = 6, legacy_version = 9, first_unused = 0x10a, legacy_tail = 0x16a,

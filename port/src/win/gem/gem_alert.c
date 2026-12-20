@@ -12,7 +12,7 @@ namespace {
 
 /* ---- alerts ---- */
 
-/* the parts of `text` between `separator`s, without empty ones, each at most `longest` characters */
+/* the first `most` parts of `text` between `separator`s, without empty ones, each at most `longest` characters */
 std::vector<std::string> split(std::string_view text, char separator, std::size_t most, std::size_t longest)
 {
     std::vector<std::string> parts;
@@ -60,6 +60,8 @@ int longest_of(const std::vector<std::string> &texts)
 }  // namespace
 
 
+/* The alert's icon, texts and buttons, with the box centred below the menu bar and the buttons centred in a row
+   (sizes from alert_layout in gem_alert.hpp). */
 Alert alert_of(const char *string)
 {
     namespace layout = alert_layout;

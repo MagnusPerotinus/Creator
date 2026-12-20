@@ -3,6 +3,11 @@
 #include "creator_c.h"
 #include "editor_input.h"
 
+/* selection_item: GEM object the bars are drawn under. selection_start: offset of the 256 bar
+   values in the st_selection_long block. high/medium_shift scale 0..127 to the bar height
+   (15 or 7 pixels at most). base_field: page table offset of the word that is subtracted from a
+   field offset to index the selection bytes. flag_masks: offset of the bit mask bytes in
+   st_selection_table_words. */
 enum {
     selection_item = 20, selection_start = 0x1d10, group_count = 16, group_size = 16,
     group_gap = 10, value_mask = 0x7f, selected_bit = 0x80,

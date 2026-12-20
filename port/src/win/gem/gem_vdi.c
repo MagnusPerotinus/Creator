@@ -28,9 +28,9 @@ namespace {
 
 constexpr int screen_width = 640;
 constexpr int screen_height = 400;
-constexpr int line_bytes = 80;
+constexpr int line_bytes = 80;                    /* 640 pixels, 1 bit each */
 constexpr int screen_bytes = line_bytes * screen_height;
-constexpr int pattern_bits = 16;
+constexpr int pattern_bits = 16;                  /* fill and line patterns are 16-pixel words */
 constexpr unsigned short solid = 0xFFFF;
 constexpr unsigned char leftmost_pixel = 0x80;
 
@@ -52,7 +52,7 @@ auto &item(Values values, std::size_t index)
 enum WriteMode : short { mode_replace = 1, mode_transparent = 2, mode_xor = 3, mode_reverse_transparent = 4 };
 // NOLINTNEXTLINE(cppcoreguidelines-use-enum-class): VDI values, passed to and from the program as shorts
 enum Interior : short { interior_hollow = 0, interior_solid = 1, interior_dither = 2, interior_hatch = 3 };
-constexpr short user_line_type = 7;
+constexpr short user_line_type = 7;               /* vsl_type 7: the pattern set by vsl_udsty */
 
 struct Attributes {
     short write_mode = mode_replace;
@@ -121,6 +121,7 @@ const auto &style_entry(const Table &table, short style)
     return table.at(style >= 1 && static_cast<std::size_t>(style) <= table.size() ? static_cast<std::size_t>(style) - 1 : 0);
 }
 
+/* the 16-pixel fill pattern word of screen line y for the current interior and style */
 unsigned short fill_pattern(int y_position)
 {
     const Attributes &current_attributes = attributes();
@@ -139,6 +140,7 @@ unsigned short fill_pattern(int y_position)
     }
 }
 
+/* on the screen and, when clipping is on, inside the clip rectangle (corners included) */
 bool inside(int x_position, int y_position)
 {
     if (x_position < 0 || y_position < 0 || x_position >= screen_width || y_position >= screen_height) {
@@ -193,6 +195,7 @@ void plot(int x_position, int y_position, bool bit, short color)
     }
 }
 
+/* bit `position` of a 16-pixel pattern, the leftmost pixel in the top bit; the pattern repeats every 16 */
 bool pattern_bit(unsigned short pattern, int position)
 {
     return ((pattern >> (pattern_bits - 1 - (position & (pattern_bits - 1)))) & 1) != 0;
@@ -244,13 +247,14 @@ void vdi_trace_start(int calls) { vdi().trace_left = calls; }   /* script comman
 
 /* ---- workstation ---- */
 
+/* Opens the virtual workstation: fills work_out like the ST's high resolution (only the entries below are set). */
 void v_opnvwk([[maybe_unused]] be<short> *work_in, be<short> *handle, be<short> *work_out)
 {
     constexpr std::size_t work_out_size = 57;
-    constexpr short pixel_micrometres = 372;
+    constexpr short pixel_micrometres = 372;          /* 0.372 mm per pixel, square */
     constexpr short colours = 2;
-    constexpr std::size_t colours_index = 13;
-    constexpr std::size_t colours_available_index = 39;
+    constexpr std::size_t colours_index = 13;         /* work_out[13]: colours at once */
+    constexpr std::size_t colours_available_index = 39;   /* work_out[39]: colours in the palette */
     stub_once("v_opnvwk");
     const std::span<be<short>> out(work_out, work_out_size);
     std::fill(out.begin(), out.end(), be<short>(0));
@@ -284,7 +288,7 @@ void v_pline([[maybe_unused]] short handle, short count, be<short> *pxy)
         line(item(point_list, 2 * index), item(point_list, 2 * index + 1), item(point_list, 2 * index + 2),
              item(point_list, 2 * index + 3), style, step, include_end);
     }
-    if (count == 1) {
+    if (count == 1) {                             /* a single point */
         line(item(point_list, 0), item(point_list, 1), item(point_list, 0), item(point_list, 1), style, step);
     }
 }
@@ -388,7 +392,8 @@ void vro_cpyfm([[maybe_unused]] short handle, short mode, be<short> *pxy, MFDB *
             unsigned char &byte = target_form.bytes[static_cast<std::size_t>(y_position * target_form.line_width + (x_position >> 3))];
             const auto mask = static_cast<unsigned char>(leftmost_pixel >> (x_position & 7));
             const bool destination_bit = (byte & mask) != 0;
-            /* bit order of the VDI modes */
+            /* bit order of the VDI modes: the result for source s, destination d is bit 3 - (2s + d) of mode
+               (so 3 = S_ONLY, 6 = S_XOR_D, 7 = S_OR_D) */
             const bool result = ((mode >> (3 - ((source_bit ? 2 : 0) | (destination_bit ? 1 : 0)))) & 1) != 0;
             if (result) {
                 byte |= mask;

@@ -7,21 +7,23 @@
 #include <string.h>
 
 enum {
-    pseudo_slot = 8,
+    pseudo_slot = 8,           /* st_defaults_long slot of pseudo events; 0x80-0xF0 use slots 0-7 */
     default_slots = 10,
     status_step = 16,
     channel_mask = 15,
     max_channel = 16,
+    /* Pseudo event numbers 5-12 hold a plain value; the others store it in an extension */
     first_channel_event = 5,
     last_short_event = 12,
-    default_step = 192,
-    event_removed = 17,
+    default_step = 192,        /* one quarter note in ticks */
+    event_removed = 17,        /* notify_editors change code */
     tracks_per_pattern = 16,
-    object_directory = 0x400,
-    ghost_field = 20,
-    name_offset = 22,
-    flags_offset = 37,
-    retained_flags = 0x9f,
+    object_directory = 0x400,  /* song header: table of object offsets (long each) */
+    ghost_field = 20,          /* track parameter number */
+    name_offset = 22,          /* object header: track name */
+    flags_offset = 37,         /* object header byte masked before the undo copy */
+    retained_flags = 0x9f,     /* bits of that byte that survive saving the track for undo */
+    /* Values for the loader's relocate word around svc_19 */
     editing = 0x100,
     edit_finished = 0xb00,
     marker_index = 8,
@@ -29,18 +31,21 @@ enum {
     preview_pitch = 16,
     preview_velocity = 29,
     preview_scale = 16,
-    meter_updates = 400,
-    first_bar = 0x1e00,
+    meter_updates = 400,       /* meter redraws while the preview note sounds */
+    first_bar = 0x1e00,        /* song position of bar 1 */
     last_tick = 0xffff0,
     pseudo = 0x70,
     system_event = 0xf0,
+    /* insert_event options */
     redraw_after = 1,
-    keep_fields = 2,
-    preview_records = 17,
+    keep_fields = 2,           /* insert the decoded event as it is, without the status defaults */
+    preview_records = 17,      /* events of the preview track (st_default_*_word tables) */
     preview_bytes = 20 * record_size
 };
 
 /* 0x10FE9A event_type_defaults */
+/* Each status keeps the last edited event as the default for new ones: save = 0 loads the defaults into
+   the decoded event, otherwise the decoded event is stored (not extensions, not note-on releases). */
 void event_type_defaults(short save)
 {
     short status = decoded(st_status_ptr);
@@ -96,6 +101,7 @@ short insert_event(short status, short options)
         st_set_cursor(original + record_size);
     }
 
+    /* A note on gets its release (note on, velocity 0) one step length later. */
     bool pair = type == note_on && decoded(st_velocity_ptr);
     int count = pair ? 2 : 1;
     uint32_t address = st_cursor_value();
@@ -184,6 +190,7 @@ short insert_event_from_editor_button(short item_index)
 /* 0x123DA8 insert_event_at_song_position */
 short insert_event_at_song_position(short status, short note, short value)
 {
+    /* Extended pseudo events need st_screen_record_word, and recording or external sync running. */
     bool extended = status == pseudo && (note < first_channel_event || note > last_short_event);
     if (extended && (!st_word(st_screen_record_word)
                      || (!(decoded(st_external_sync_ptr) & 3) && !decoded(st_recording_ptr))))
@@ -196,7 +203,7 @@ short insert_event_at_song_position(short status, short note, short value)
     if (!extended) {
         set_decoded(st_velocity_ptr, value);
         svc_2B();
-    } else if ((note != 3 && note != 4) || value <= max_channel) {
+    } else if ((note != 3 && note != 4) || value <= max_channel) { /* pseudo events 3 and 4 take 1..16 */
         write_extended_event_value((short)(value < 0 ? 0 : value > UINT8_MAX ? UINT8_MAX : value));
         svc_2B();
     }
@@ -205,6 +212,8 @@ short insert_event_at_song_position(short status, short note, short value)
 }
 
 /* 0x10FCDC remove_cursor_event */
+/* Delete the event at the cursor (a note on with its note off; a release only after the alert). On an
+   extension line column 0 deletes that record, another column shortens the extension to it. */
 void remove_cursor_event(short compact)
 {
     open_object_in_editor(-1);
@@ -310,6 +319,7 @@ void write_object_end_marker(long base)
     st_put_long(st_default_base_long, st_long(st_default_base_long) + preview_offset);
 }
 
+/* Insert the preview events (from the st_default_* tables) at the cursor, followed by an end marker. */
 static bool open_preview(void)
 {
     uint32_t base = st_cursor_value();

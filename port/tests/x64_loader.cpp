@@ -17,10 +17,11 @@ long loader_encode_cursor();
 
 namespace {
 namespace var = loader_var;
-std::array<unsigned char, 0x4000> trees{};
-constexpr std::uint32_t variables = 0x4a154;
-constexpr std::uint32_t loader_data = 0x49000;
-constexpr std::uint32_t song_start = 0x200000;
+std::array<unsigned char, 0x4000> trees{}; // fake GEM trees, mapped at ST 0x410000
+constexpr std::uint32_t variables = 0x4a154;   // LOADER_VARS (what svc_0E returns)
+constexpr std::uint32_t loader_data = 0x49000; // start of the loader range mapped for the tests
+constexpr std::uint32_t song_start = 0x200000; // ST address of the song buffer
+// ST addresses of the loader's decode and encode cursor entries (ldr_direct_0 and _2).
 constexpr std::uint32_t decode_address = 0x48e9a;
 constexpr std::uint32_t encode_address = 0x48df2;
 }
@@ -65,6 +66,7 @@ long svc_2F(short column)
     return loader_uword(var::column_mutes + 4 * (column & 3));
 }
 
+// Only the call with count 20 and challenge 30 is expected; answer 4.
 short dongle_low_byte(short count, short challenge, short)
 {
     assert(count == 20 && challenge == 30);
@@ -79,7 +81,9 @@ void reset_editor_trees()
     menu_bar_tree = trees.data() + 0x2000;
     // The Transform page draws its progress in item 73 of a separate tree.
     field_page_tree = reinterpret_cast<OBJECT *>(trees.data() + 0x3800);
-    // The editor signature and the parameter labels each use a TEDINFO.
+    // The editor signature and the parameter labels each use a TEDINFO. Objects are
+    // 24 bytes with ob_spec at +12; each TEDINFO points at text 28 bytes further on.
+    // Main tree item 0x1e is the meter, items 0x6b..0x85 the parameter labels.
     auto *signature = trees.data() + 0x3000;
     be_write32(trees.data() + 4 * 24 + 12, st_address(signature));
     be_write32(signature, st_address(signature + 28));

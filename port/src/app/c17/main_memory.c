@@ -2,6 +2,10 @@
    destination holds an ST address, including on 64-bit Windows. */
 #include "main_start.h"
 
+/* slot_objects and slot_data are offsets in the svc_25 slot table; the hooks and services are offsets
+   in LOADER_VARS (svc_0E); link_* and task_end, shared_parameters are offsets in the soft link block
+   (svc_2D). Song memory is at most max_song bytes, reserved_bytes are left to GEMDOS, and below min_song
+   Creator refuses to start. The language file is read into the start of song memory. */
 enum {
     slot_objects = 0x110, slot_data = 0x440, slot_bytes = 4,
     first_hook = 0x138, second_hook = 0x14c, first_service = 0x158, second_service = 0x15c,
@@ -101,6 +105,7 @@ static void bind_fields(enum st_cell slot, long address, const struct binding *f
         st_put_long(fields[index].destination, (long)((uint32_t)address + fields[index].offset));
 }
 
+/* Points the ten slots of the byte code interpreter (byte_code.c) at their words in program data. */
 static void bind_interpreter(void)
 {
     unsigned char *slots = atari_mem + st_interpreter_slots_long;
@@ -126,6 +131,7 @@ static void bind_services(void)
     }
 }
 
+/* Asks the loader for its shared blocks and stores the address of every field the program uses. */
 static void bind_loader(void)
 {
     st_put_long(st_default_data_ptr, svc_1F());
@@ -156,6 +162,8 @@ static void bind_loader(void)
     svc_0F();
 }
 
+/* Starts the score (Notator) task and allocates the memory up to the end it reports, so that the
+   song allocation that follows cannot overlap it. */
 static void reserve_score_task(void)
 {
     st_put_long(st_par_tab_long, 0);
@@ -179,6 +187,8 @@ static void reserve_score_task(void)
     }
 }
 
+/* Reads the language file to the start of song memory and returns the bytes it keeps there; with no
+   usable file (fewer than language_minimum bytes) the built-in texts are used and nothing is kept. */
 static long load_language(unsigned char *song)
 {
     use_builtin_language();

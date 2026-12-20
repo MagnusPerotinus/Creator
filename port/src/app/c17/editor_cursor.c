@@ -4,19 +4,21 @@
 #include "services.h"
 #include "editor_rows.h"
 
+/* Stepping forward uses check_panic_key (event_filter.c): it moves the cursor to the next visible
+   event and returns nonzero at the list's end or when interrupted. */
 enum {
     scroll_step = 16,
     follow_limit = 8,
-    loop_marker = 0x40,
+    loop_marker = 0x40,             /* status of the loop marker event (byte 0 = 0) */
     page_up = 0,
     page_down = 1,
     line_up = 2,
     line_down = 3,
-    drag_shape = 6,
+    drag_shape = 6,                 /* graf_mouse THICK_CROSS */
     drag_threshold = 14,
     refresh_limit = 15,
     action_mask = 0xff,
-    invalid_address = 0x25
+    invalid_address = 0x25          /* error code for the loader status word */
 };
 
 static void count_motion(void)
@@ -88,6 +90,7 @@ void arrange_cursor_backward(void)
     arrange_cursor_step(-1);
 }
 
+/* Scroll the list up one row and append the event after the last row (or an empty row). */
 static bool append_row(bool first_scroll)
 {
     short row = st_word(st_cursor_row_word);
@@ -122,7 +125,9 @@ static bool append_row(bool first_scroll)
     return true;
 }
 
-/* 0x125926 editor_cursor_down */
+/* 0x125926 editor_cursor_down: above the middle row move the cursor; below it scroll. While playback
+   is followed (st_follow_long) it scrolls up to 8 rows at once until the next event is due, stopping
+   at a loop marker. */
 void editor_cursor_down(void)
 {
     if (st_word(st_arrange_view_word)) {
@@ -237,7 +242,8 @@ void page_editor_cursor(short direction)
     }
 }
 
-/* 0x10D992 drag_editor_cursor */
+/* 0x10D992 drag_editor_cursor: while the left button is held, move the cursor by half the mouse's
+   vertical distance; jumps of 14 rows or more redraw the whole list instead of scrolling. */
 void drag_editor_cursor(void)
 {
     st_run_cursor(st_decode_callback);
@@ -317,7 +323,8 @@ short select_event_row(short column, short row)
     return 1;
 }
 
-/* 0x126084 goto_event_position */
+/* 0x126084 goto_event_position: put the cursor on the event at `address`. Mode (low byte of action)
+   0 selects it in place when it is visible; 2 compacts the object first, 3 sorts it first. */
 short goto_event_position(long address, short action)
 {
     int mode = action & action_mask;

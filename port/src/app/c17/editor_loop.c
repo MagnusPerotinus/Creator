@@ -1,6 +1,9 @@
 /* GEM messages, timer, button and key handling for the main window. */
 #include "page_focus.h"
 
+/* evnt_multi flags (MU_KEYBD, MU_BUTTON, MU_MESAG, MU_TIMER), AES message types (MN_SELECTED,
+   WM_REDRAW ... WM_NEWTOP; save_page 99 is the program's own), wind_get/wind_set fields (WF_TOP,
+   WF_WORKXYWH, WF_CURRXYWH) and the window's component flags. */
 enum {
     key_event = 1, button_event = 2, message_event = 16, timer_event = 32,
     menu_selected = 10, redraw = 20, topped = 21, closed = 22, fulled = 23,
@@ -21,6 +24,8 @@ static void query_top(void)
     wind_get(st_word(st_main_window_word), window_top, atari_mem + st_top_window_word, spare, spare, spare);
 }
 
+/* Sized or moved: snap x and width to 16 pixels, keep a minimum size (doubled height outside
+   medium resolution) and lay the main page out again. */
 static void resize_window(void)
 {
     short width = (short)(st_word(st_redraw_width_word) & window_mask);
@@ -127,6 +132,7 @@ static void handle_key(void)
 static short wait_for_event(void)
 {
     short mask = (short)(st_word(st_window_redraw_word) | key_event | button_event | message_event);
+    /* Up to two clicks of the left button. */
     return evnt_multi(mask, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                       atari_mem + st_event_message_word, st_word(st_event_wait_word), 0,
                       atari_mem + st_mouse_x_word, atari_mem + st_mouse_y_word,

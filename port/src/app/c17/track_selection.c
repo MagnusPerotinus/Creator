@@ -2,6 +2,10 @@
    bank's pattern number when the page shows 32 tracks. */
 #include "pattern_panel.h"
 
+/* force_row: added to a row, the row is reselected even if unchanged.
+   no_slot: st_published_track_ptr value when the pattern has no arrangement slot.
+   repeat_delay, repeat_rate: Kbrate key repeat values.
+   pending_repaint, selected_page: main page redraw flags (st_screen_flags_word). */
 enum {
     force_row = 0x40,
     no_slot = 0x45,
@@ -53,6 +57,8 @@ void select_object_and_refresh(short object_index)
     refresh_object_and_redraw();
 }
 
+/* While recording: a left click selects in patterns other than 0; a right
+   click, or any click with record select on, does not. */
 static bool can_select_row(void)
 {
     short buttons = st_word(st_mouse_buttons_word);
@@ -103,6 +109,7 @@ void redraw_track_list_rows(short row)
 
     if (decoded(st_external_sync_ptr) || decoded(st_recording_ptr)) {
         if (!can_select_row()) {
+            /* Instead, delete the record buffer's events whose channel nibble equals the row. */
             delete_events_of_channel(1, row, 0);
             return;
         }

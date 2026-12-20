@@ -5,6 +5,9 @@
 #include "st_memory.h"
 #include <stdbool.h>
 
+/* row_bytes: one line of the 640-pixel monochrome screen. style: the low byte
+   asks for a checkerboard background, alternate_row picks its phase, outlined
+   draws the bar's edge pixels in the background rows. */
 enum {
     word_bits = 16, word_pixels = word_bits, word_bytes = 2, row_bytes = 80, pattern_bits = 0xff,
     alternate_row = 0x100, outlined = 0x8000, first_pixel = 0x8000,

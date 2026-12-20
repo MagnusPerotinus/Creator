@@ -2,6 +2,12 @@
    holding the SMPTE position and the tempo for the following interval. */
 #include "song_panel.h"
 
+/* sync_format, reference_kind: track parameters of track five holding the frame
+   format and how the reference was made (created = 99, or 100 when built from a
+   tempo track). recreate: any non-zero use_events value. label_key: ST address of
+   the status text shown while rebuilding. deleted: head word that marks a point
+   for compact_object_marked. missing_head, missing_time, invalid_interval: loader
+   status codes reported for a damaged reference. */
 enum {
     sync_track = 5, track_name = 22, sync_format = 5, reference_kind = 6, created = 99,
     recreate = 999, label_key = 0x345e1, menu_status = 32000, unknown_limit = 0x3fffffff,
@@ -38,7 +44,9 @@ long sync_reference_to_position(long reference, short mode)
     return 0;
 }
 
-/* 0x12B19A compute_sync_reference_timing */
+/* 0x12B19A compute_sync_reference_timing
+   Walk the tick/time pairs from the cursor and store in each pair the tempo
+   that joins it to the next one. */
 void compute_sync_reference_timing(short reference_mode)
 {
     long interval = reference_mode;
@@ -84,7 +92,9 @@ void compute_sync_reference_timing(short reference_mode)
     st_put_long(st_sync_reference_interval_long, time);
 }
 
-/* 0x12B0E4 scan_sync_reference_intervals */
+/* 0x12B0E4 scan_sync_reference_intervals
+   Thin out the points within each grid step (half a step at slow tempos): when
+   the tempo does not rise or fall steadily across them, mark them deleted. */
 void scan_sync_reference_intervals(short grid)
 {
     short tempo = initial_tempo;
@@ -113,6 +123,8 @@ void scan_sync_reference_intervals(short grid)
     }
 }
 
+/* Write reference points from start to end, following the tempo events of the
+   current track when use_track is set, otherwise at one constant tempo. */
 static void write_intervals(long start, long end, long tempo, long time, short rate, bool use_track)
 {
     long next = use_track ? find_tempo_event(start) : 0;

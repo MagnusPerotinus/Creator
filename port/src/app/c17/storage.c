@@ -4,8 +4,11 @@
 #include "page_storage.h"
 #include <stddef.h>
 
+/* A packed event is six bytes: the first long holds the continuation flag
+   (bit 31) and the tick (bits 0-19), byte 1 the status, byte 4 the velocity
+   and byte 5 the column/track number. */
 enum {
-    table_mode_limit = 16,
+    table_mode_limit = 16,      /* modes from 16 up step freely instead of through a value table */
     word_bits = 16,
     word_mask = word_bits - 1,
     long_mask = 31,
@@ -17,17 +20,17 @@ enum {
     tick_mask = 0xfffff,
     column_offset = 5,
     column_mask = 0xf,
-    first_bar_tick = 0x1e00,
+    first_bar_tick = 0x1e00,    /* tick of bar 1; arrangement positions are relative to it */
     normal_tick_divisor = 8,
     double_tick_divisor = 16,
     minimum_interval = 6,
     arrange_column_mask = 3,
-    extended_status_bit = 8,
+    extended_status_bit = 8,    /* status bit that holds bit 7 of an 8-bit event value */
     extended_value_bit = 0x80,
     status_without_extension = 0xf7,
     last_note_tick = 0xffffe,
-    end_marker_tick = 0xffff0,
-    screen_copy_count = 0x1fa4,
+    end_marker_tick = 0xffff0,  /* tick of the end-of-track record */
+    screen_copy_count = 0x1fa4, /* longwords passed by copy_screen_memory (one fewer is copied) */
     screen_copy_limit = 0x2000
 };
 
@@ -40,7 +43,9 @@ void copy_page_state(void *source, void *destination)
     copy_bytes_forward(page_state_bytes, destination, source);
 }
 
-/* 0x10394A value_table_step */
+/* 0x10394A value_table_step
+   Turn a +/- step into the distance to the next higher or lower entry of a
+   word table (count word, then sorted values). */
 long value_table_step(long step, long current, short mode, void *table)
 {
     if (mode >= table_mode_limit || step == 0) {
@@ -58,7 +63,8 @@ long value_table_step(long step, long current, short mode, void *table)
     return step;
 }
 
-/* 0x10B178 shift_column_events */
+/* 0x10B178 shift_column_events
+   Move every event of one column by delta ticks, up to the end marker. */
 void shift_column_events(long delta, short column, void *first)
 {
     unsigned char *event = first;
@@ -96,7 +102,8 @@ void *skip_continuations(void *event)
     return cursor;
 }
 
-/* 0x11ACBE index_in_table */
+/* 0x11ACBE index_in_table
+   base plus the number of the highest table entry not above value, or base. */
 short index_in_table(short value, short count, short base, void *table)
 {
     const unsigned char *words = table;
@@ -109,7 +116,8 @@ short index_in_table(short value, short count, short base, void *table)
     return base;
 }
 
-/* 0x11FF92 mirror_bit_one_to_zero */
+/* 0x11FF92 mirror_bit_one_to_zero
+   Copy bit 1 of a flag word into bit 0. */
 void mirror_bit_one_to_zero(void *flags)
 {
     uint16_t bits = be_read16(flags);
@@ -218,7 +226,9 @@ void *next_note_on(long limit, void *event)
     return NULL;
 }
 
-/* 0x129F8A find_next_note_in_window */
+/* 0x129F8A find_next_note_in_window
+   1 when the first note-on after start at or past target - radius lies
+   within target + radius. */
 short find_next_note_in_window(long target, short radius, void *start)
 {
     const unsigned char *cursor = start;
@@ -267,7 +277,9 @@ long arrange_next_relative_position(void *entry)
     return (long)(be_read32(event + event_bytes) & tick_mask) - first_bar_tick;
 }
 
-/* 0x11B9A8 next_arrange_event_in_column */
+/* 0x11B9A8 next_arrange_event_in_column
+   Tick of the next arrangement entry in the same column (or the end marker);
+   its position relative to bar 1 goes to st_column_state_long. */
 long next_arrange_event_in_column(void *entry)
 {
     unsigned char *event = entry;

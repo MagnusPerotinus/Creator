@@ -2,13 +2,14 @@
 #include "song_panel.h"
 
 enum {
-    tempo_format = 0xa4,
-    unscaled_tempo = 3,
-    sync_format_bit = 0x20,
-    sync_time_format = 0x32,
-    quality_limit = 0x50,
+    tempo_format = 0xa4,        /* tempo_digits: drawn as value / 10000 with decimals */
+    unscaled_tempo = 3,         /* sync mode in which the tempo's last two digits and fraction are dropped */
+    sync_format_bit = 0x20,     /* sync mode bit: show the time field as sync timecode */
+    sync_time_format = 0x32,    /* minute_format: SMPTE timecode */
+    quality_limit = 0x50,       /* below this sync quality the timecode is shown rounded */
     mouse_left_margin = 32,
     mouse_right_margin = 16,
+    /* atari_mem offsets (ST 0x133768, 0x13377A) of the time field labels. */
     frames_label = 0x33768,
     milliseconds_label = 0x3377a
 };
@@ -24,7 +25,8 @@ void draw_tempo_value(void)
     draw_main_field_value(value, tempo_format, tempo_item, 0);
 }
 
-/* TOS stores the right and bottom mouse limits as absolute coordinates. */
+/* Draws the bars position (or, secondary, the time / timecode field), hiding the mouse while it
+   is over the field. The right and bottom limits are absolute coordinates. */
 static void draw_position(bool secondary)
 {
     short left = st_word(secondary ? st_secondary_left_word : st_position_left_word);

@@ -2,12 +2,13 @@
    cursor, visible records and cached release must follow the same delta. */
 #include "editor_session.h"
 
+/* check_* feed the dongle check (check_dongle_in_editor, song header word 900). */
 enum {
     last_object = 0x64f,
     force_open = -2,
     edit_started = 1,
     edit_unavailable = 2,
-    object_moved = 14,
+    object_moved = 14,              /* notify_editors reason: the edited object moved in memory */
     keep_cursor = 0x40,
     keep_controls = 0x45,
     suppress_notification = 0x80,
@@ -15,12 +16,12 @@ enum {
     check_address = 0xa0000,
     check_base = 0x8000,
     check_offset = 0x300,
-    mapped_channel = 11,
+    mapped_channel = 11,            /* track parameter 11; its bit 7 clear = drum mode */
     drum_bit = 7,
-    drum_menu = 0x9e,
+    drum_menu = 0x9e,               /* menu item checked in drum mode */
     tracks_per_column = 16,
-    first_data = 0x1d40,
-    default_base_setting = 0x3d8,
+    first_data = 0x1d40,            /* offset in the song of the first object's data */
+    default_base_setting = 0x3d8,   /* song header long: the default event pointer */
     size_format = 0x41,
     alert_stride = 16
 };
@@ -62,7 +63,8 @@ void update_mapped_drum_mode(void)
     toggle_menu_check(drum_menu, atari_mem + st_drum_mode_word);
 }
 
-/* 0x11E3F8 update_solo_track_slot */
+/* 0x11E3F8 update_solo_track_slot: solo the play slot of the edited track (in Arrange mode within
+   its column), keeping bit 15; then end all notes and let the play routine relocate. */
 void update_solo_track_slot(void)
 {
     int track = st_word(st_selected_track_word);
@@ -83,6 +85,8 @@ static short make_undo_copy(short object)
     return copy_track_for_undo(object);
 }
 
+/* After the undo copy the edited object may start elsewhere: move all the editor's pointers by the
+   same distance. */
 static void relocate_editor(void)
 {
     long first = svc_15(object_header, st_word(st_working_object_word));
@@ -112,7 +116,9 @@ static void relocate_editor(void)
     count_events();
 }
 
-/* 0x10E838 open_object_in_editor */
+/* 0x10E838 open_object_in_editor: before the first change, copy the edited track for Undo and enable
+   the Undo button. Outside the editor `object` is copied unless its directory entry equals object
+   0's. In the editor the working object is copied; force_open skips the copy. */
 short open_object_in_editor(short object)
 {
     song_header_set(check_setting, check_address);
@@ -190,7 +196,9 @@ static bool confirm_repair(short object, long expected, long found)
     return form_alert(2, (char *)atari_mem + st_data_problem_text) == 2;
 }
 
-/* 0x1136C0 check_track_data */
+/* 0x1136C0 check_track_data: compare the object's event count with its stored size (svc_3A). A bad
+   start address points the object's directory entry at object 0's; spare bytes behind the end
+   marker are deleted; a list longer than its stored size gets an end marker where the size ends. */
 void check_track_data(short object, short prompt)
 {
     long first = svc_15(object_header, object);

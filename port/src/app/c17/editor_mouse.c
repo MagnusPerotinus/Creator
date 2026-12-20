@@ -3,6 +3,9 @@
 #include "services.h"
 #include "editor_input.h"
 
+/* The *_cursor values are graf_mouse shapes (4 FLAT_HAND, 3 POINT_HAND, 5 THIN_CROSS); object_size,
+   width_offset and height_offset describe a GEM OBJECT (ob_width, ob_height). header_base, settings_base
+   and header_divider are the codes list_column_at_mouse returns for Hyper Edit list header parts. */
 enum {
     hold_limit = 500,
     resize_cursor = 4,
@@ -12,8 +15,8 @@ enum {
     object_size = 24,
     width_offset = 20,
     height_offset = 22,
-    mouse_setting = 0x375,
-    grid_setting = 0x20,
+    mouse_setting = 0x375,          /* song header byte: bit 2 set = the right button also steps up */
+    grid_setting = 0x20,            /* song header: index into the grid_ticks table */
     row_margin = 5,
     poly_pressure = 0xa0,
     divider_height = 9,
@@ -29,7 +32,8 @@ enum {
     max_drag_rows = 16
 };
 
-/* 0x100386 mouse_button_held */
+/* 0x100386 mouse_button_held: true when the button stays down for 500 samples, then the mouse takes
+   `shape`. both_buttons in the button word means either button counts. */
 short mouse_button_held(short shape)
 {
     int mask = st_word(st_mouse_buttons_word) == both_buttons ? 3 : 1;
@@ -61,7 +65,7 @@ short drag_editor_button(short item_index, void *object_tree)
                           atari_mem + st_mouse_y_word, (short)be_read16(item + height_offset));
 }
 
-/* 0x10353A mouse_value_step */
+/* 0x10353A mouse_value_step: left button +1, right button -1, both buttons ten times the last step. */
 short mouse_value_step(void)
 {
     int buttons = (st_word(st_mouse_buttons_word) & 3) | (song_header_get(mouse_setting) & 4);
@@ -81,7 +85,9 @@ short mouse_row_from_baseline(short baseline)
     return height > 0 ? (short)(distance / height) : 0;
 }
 
-/* 0x125010 arrange_row_at_mouse */
+/* 0x125010 arrange_row_at_mouse: decode the event on the row under the mouse (returns 1). Otherwise
+   the position becomes the cursor tick plus two grid steps (minus above the list; bar 1 without a
+   cursor tick) and 0 is returned. */
 short arrange_row_at_mouse(void)
 {
     short grid = (short)song_header_get(grid_setting);
@@ -132,7 +138,8 @@ short mouse_in_list_area(void)
                    && (short)(st_word(st_list_x_word) - 1) <= left && left < st_word(st_list_right_word));
 }
 
-/* 0x11AC56 list_row_at_mouse */
+/* 0x11AC56 list_row_at_mouse: Hyper Edit row under the mouse; -2 outside the list, list_header on
+   the header line, -1 on the toolbar. */
 short list_row_at_mouse(void)
 {
     short left = st_word(st_mouse_x_word);
@@ -189,12 +196,13 @@ static void click_event_row(void)
     update_preview_request();
 }
 
+/* Drag the line below the event list (its row count) or below the Hyper Edit list (its height). */
 static void drag_divider(bool list)
 {
     short held = mouse_button_held(resize_cursor);
     if (!held)
         return;
-    wind_update(3);
+    wind_update(3);   /* BEG_MCTRL ... END_MCTRL around graf_dragbox */
     short left = list ? st_word(st_list_x_word) : (short)(st_word(st_arrange_x_word) - editor_margin);
     short width = list ? st_word(st_list_width_word) : (short)(st_word(st_editor_chars_word) * char_width);
     short top = list ? st_word(st_list_bottom_word) : row_baseline(st_word(st_visible_rows_word) + 1);
@@ -232,7 +240,8 @@ static void click_toolbar(void)
     }
 }
 
-/* 0x11029E event_editor_click */
+/* 0x11029E event_editor_click: route a click to the event list, the score, a divider, the Hyper Edit
+   list, the matrix, the transport area above the list or the toolbar. */
 void event_editor_click(void)
 {
     st_put_word(st_click_state_word, 0);

@@ -6,6 +6,7 @@ enum {
     fast_row_words = 31,
     word_bytes = 2,
     long_bytes = 4,
+    /* Note bar style record: three pattern words, then these word offsets. */
     line_period = 6,
     group_period = 8,
     line_stride = 10,

@@ -1,6 +1,9 @@
 /* Desktop, resource trees and the handoff to the main event loop. */
 #include "main_start.h"
 
+/* color_window is the wind_create kind used outside high resolution; window_name is WF_NAME and
+   title_high/title_low form the Atari address 0x134F24 of the window title. The color_* values are the
+   text metrics of medium resolution (640x200). */
 enum {
     medium_resolution = 1, color_window = 0x1cb, desktop_border = 3,
     color_height = 200, color_columns = 80, color_font = 8, color_baseline = 6,
@@ -9,6 +12,7 @@ enum {
     remote_mode = 0x41, timer_extra = 9, start_driver = 9, start_offset = 4
 };
 
+/* True when the C-Lab loader's trap #8 handler is installed (checked in supervisor mode). */
 static bool loader_available(void)
 {
     void *stack = st_pointer(Super(NULL));
@@ -50,6 +54,7 @@ void init_sequencer(void)
     st_put_word(st_timer_slots_word, (short)song_header_get(beats_offset) + timer_extra);
     set_decoded(st_relocate_ptr, relocation_mask);
     refresh_record_header();
+    /* Moves the song base by the dongle-derived song offset less 2. */
     unsigned char *loader = st_cell_pointer(st_loader_ptr);
     short displacement = (short)(st_word(st_song_offset_word) - 2);
     be_write32(loader, be_read32(loader) + (uint32_t)displacement);

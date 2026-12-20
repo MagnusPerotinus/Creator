@@ -1,13 +1,19 @@
 /* Record and overdub setup, note pairing and post-recording cleanup. */
 #include "song_panel.h"
 
+/* Objects up to signature_track (15) are special; pattern tracks start at 16.
+   original_grid: quantize index of a freshly recorded track. arrange_margin: one
+   quarter (192 ticks). punch_mode: st_record_state_word value. new_recording,
+   overdub_mode: values written to st_external_sync_ptr, which also holds the
+   record mode. */
 enum {
     sync_track = 5, system_track = 6, signature_track = 15, channel_field = 3, channel_bits = 31,
     quantize_field = 4, scale_field = 8, original_grid = 10, arrange_margin = 192,
     punch_mode = 2, new_recording = 1, overdub_mode = 2
 };
 
-/* 0x106E6E duplicate_unpaired_notes */
+/* 0x106E6E duplicate_unpaired_notes
+   Duplicate every note-on that has no note-off (used after cycle recording). */
 void duplicate_unpaired_notes(short object)
 {
     set_decoded(st_end_notes_ptr, object);
@@ -80,6 +86,8 @@ void shift_object_events(short object, long delta)
     decode_at(cursor);
 }
 
+/* Shift a recorded track back by its arrangement offset, looked up near its
+   first event or one bar later. */
 static void align_recording(short object)
 {
     long first = object_first_position(object);
@@ -92,7 +100,9 @@ static void align_recording(short object)
         shift_object_events(object, (long)(0u - (uint32_t)offset));
 }
 
-/* 0x10A472 tidy_recorded_track */
+/* 0x10A472 tidy_recorded_track
+   Post-recording cleanup: snap, data reduction, cycle note pairing, alignment,
+   quantize and loop length, each as set up by the user. */
 void tidy_recorded_track(short object)
 {
     if (object == system_track || object == sync_track)

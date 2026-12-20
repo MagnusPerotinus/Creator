@@ -2,6 +2,12 @@
    None of the ST cartridge addresses are host pointers. */
 #include "song_panel.h"
 
+/* install_frame: action that installs the frame hook from the cursor block.
+   frame_shown: drawing state while the XOR frame is on screen.
+   xor_mode, line_style: VDI writing mode 3 (XOR) and user line style 7.
+   cartridge_address: ST ROM cartridge port.
+   steady_eye: st_accessory_ptr value of a Steady Eye (1 is a Unitor).
+   reset_sync, select_source: driver_command codes. */
 enum {
     install_frame = -10, result_shift = 8, frame_offset = 12, frame_shown = 11, thin_frame = 5,
     xor_mode = 3, line_style = 7, frame_points = 5, cartridge_address = 0xfa0000,
@@ -9,6 +15,8 @@ enum {
     reset_sync = 6, select_source = 7, reference_bit = 0x10, record_bit = 0x80
 };
 
+/* Remember the frame rectangle and XOR its outline; narrow frames are drawn
+   inset below the field height. */
 static void draw_outline(short *left, short *top, short width, short height)
 {
     st_put_word(st_saved_frame_width_word, width);
@@ -102,6 +110,9 @@ short check_transport_mode_four(void)
     return 1;
 }
 
+/* Switch the loader to a sync mode. Modes above 1 need an accessory and modes
+   above 2 a Steady Eye; without it the mode falls back to internal (0). Each
+   missing-hardware alert is shown once per pending request. */
 static short select_sync(short mode)
 {
     if (mode == 2 && st_word(st_tempo_update_pending_word) && !decoded(st_accessory_ptr)) {
@@ -136,6 +147,7 @@ static short select_sync(short mode)
 void apply_song_tempo(void)
 {
     short header = (short)song_header_get(sync_offset);
+    /* In external sync mode 4 the accessory's source decides the mode. */
     short mode = decoded(st_external_sync_ptr) == 4 ? (short)(decoded(st_sync_source_ptr) + 2) : header;
     mode = select_sync(mode);
     svc_37();

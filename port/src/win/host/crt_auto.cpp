@@ -18,6 +18,7 @@ namespace {
 constexpr int columns = 640, rows = 400;
 // Non-doubled 400-line output never needs the fake double-scan variant.
 enum class Profile : unsigned { sharp, vga1080, vga1440, vga4k, count };
+// Chooses by whole multiples of the 400 ST lines: below 2x sharp, 2x VGA 1080p, 3x 1440p, 4x and more 4K.
 constexpr Profile select_profile(int height)
 {
     if (height >= 4 * rows)
@@ -82,6 +83,7 @@ struct Context {
     template <class T> bool bind(T &address, const char *name)
     {
         const auto proc = wglGetProcAddress(name);
+        // Some drivers return 1, 2, 3 or -1 instead of null for a missing function.
         if (!proc || reinterpret_cast<uintptr_t>(proc) <= 3 || reinterpret_cast<intptr_t>(proc) == -1)
             return false;
         static_assert(sizeof(proc) == sizeof(address));
@@ -118,10 +120,12 @@ struct Context {
         }
         return true;
     }
+    // Compiles one shader file as both stages (VERTEX / FRAGMENT defined) and applies its parameters.
     bool build(Profile profile, const char *body, const char *preset = nullptr)
     {
         GLuint pipeline = createProgram();
         for (const auto kind : {GL_VERTEX_SHADER, GL_FRAGMENT_SHADER}) {
+            // Skip the file's own first line (#version) so the stage #define can follow a single #version.
             const char *cut = std::strchr(body, '\n');
             if (!cut)
                 return false;
@@ -155,6 +159,8 @@ struct Context {
         uniform2f(getUniformLocation(pipeline, "OUTPUT_START_OFFSET"), 0, 0);
         return parameters(pipeline, body, false) && (!preset || parameters(pipeline, preset, true));
     }
+    // Creates a hidden 1x1 window only to own the OpenGL context, loads the GL 3.3 entry points,
+    // and builds all four profiles. Any failure leaves the software filter in display.c in use.
     bool init()
     {
         WNDCLASSW type{};
@@ -259,7 +265,7 @@ struct Context {
         for (int y = 0; y < rows; y++) {
             auto *out = original.data() + (rows - 1 - y) * columns * 4;
             for (int x = 0; x < columns; x++) {
-                const bool ink = (screen[y * 80 + x / 8] & (128 >> (x % 8))) != 0;
+                const bool ink = (screen[y * 80 + x / 8] & (128 >> (x % 8))) != 0;   // 80 bytes per ST line
                 const unsigned char value = ink != invert ? 0 : 255;
                 *out++ = value;
                 *out++ = value;

@@ -8,8 +8,9 @@
      slot 0x43     object 1, the record buffer: MIDI thru and recording
    Per slot (longs at): slot_time next event time, slot_event event pointer, slot_object object number,
    slot_offset position offset (the object's delay + the offset of its arrange column). Every tick the slots
-   whose time has come send their events (FUN_0004779C); an arrange event loads a pattern's 16 tracks into its
-   column's slots (0x46A38), a loop event starts the object again (0x469D0).
+   whose time has come send their events (FUN_0004779C, play_due_slots); an arrange event loads a pattern's 16
+   tracks into its column's slots (0x46A38, load_column), a loop event starts the object again (0x469D0,
+   loop_event).
 
    The event and object header layouts are in include/song_format.hpp.
 
@@ -165,7 +166,7 @@ std::uint32_t set_slot_object(int slot, unsigned object)
     return first + offset;
 }
 
-/* ---- chase (0x46C1E with 0x49154/0x49198, then FUN_000491CE): while the slots catch up after a locate,
+/* ---- chase (0x46C1E with 0x49154/0x49198, then FUN_000491CE, chase_send): while the slots catch up after a locate,
    the last program and volume (controller 7) per port and channel are noted (bit 7 clear = still to send)
    and sent once the slots stand at the play position, as the song had set them there ---- */
 
@@ -316,11 +317,11 @@ void load_column(int slot, Event event, int column, unsigned pattern, int transp
     constexpr unsigned short mutes_mask = 0x7F7F;      /* the continuation's tail; bits 7 and 15 from its byte 0 */
     constexpr unsigned short mute_track_8 = 0x80;
     constexpr unsigned short mute_track_16 = 0x8000;
-    constexpr unsigned last_object = 0x640;
-    constexpr unsigned last_object_32 = 0x630;
-    constexpr short error_object_number = 0x16;
+    constexpr unsigned last_object = 0x640;           /* the last pattern's first track (0x640-0x64F) */
+    constexpr unsigned last_object_32 = 0x630;        /* the same for 32 tracks (two patterns' objects) */
+    constexpr short error_object_number = 0x16;       /* status_word: the pattern number was too big */
     constexpr unsigned object_mask = 0xFFF;
-    constexpr int last_column_start_32 = 0x21;
+    constexpr int last_column_start_32 = 0x21;        /* column c's first slot is 16c + 1: 32 tracks fit from 0x21 */
     clear_running_status();
     ++loader_word(loader_var::arrange_depth);
     if (pattern == 0)                             /* pattern 0: the end of the song */
@@ -384,7 +385,7 @@ void arrange_event(int slot, Event event)
 /* 0x469D0: a loop event starts the object again, the offset moves on by the loop length */
 void loop_event(int slot, Event &event)
 {
-    constexpr std::uint32_t before_first_bar = 0x1DF0;
+    constexpr std::uint32_t before_first_bar = 0x1DF0;   /* 0x10 ticks before bar 1 (0x1E00) */
     const std::uint32_t length = event.position() - song::first_bar;
     notes_off(slot);                               /* 0x469D2 ends the old notes before looping */
     slot_long(loader_var::slot_offset, slot) = slot_long(loader_var::slot_offset, slot) + length;
@@ -423,7 +424,7 @@ void notation_event(int slot, Event &event)
     }
 }
 
-/* ---- sending one event (FUN_00044996) ---- */
+/* ---- sending one event (FUN_00044996, send_event) ---- */
 
 /* FUN_00044606 (slots other than 0x43): the status byte with the track's or the event's channel; false when
    the track's channel filter leaves the event out */
@@ -1054,9 +1055,9 @@ void slots_catch_up()
     loader_long(loader_var::next_due) = 0;
 }
 
-/* 0x460FE (FUN_00046C98, FUN_00046F16): the object a slot plays was changed while its notes were ended (its
-   delay, its events): the slot takes the object's position offset again and catches up to the play position
-   without sending notes. Not for slot 0: catching up the arrange list would load its patterns again. */
+/* 0x460FE (FUN_00046C98: the slot's offset from the object's delay; FUN_00046F16): the object a slot plays was
+   changed while its notes were ended (its delay, its events): the slot takes the object's position offset
+   again and catches up to the play position without sending notes. Not for slot 0: catching up the arrange list would load its patterns again. */
 void slots_restart_slot(int slot)
 {
     constexpr int pass_limit = 100;

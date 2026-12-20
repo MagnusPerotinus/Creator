@@ -2,13 +2,22 @@
    position, a priority bit and the bar number calculated for the head. */
 #include "song_panel.h"
 
+/* signature_track: object that holds the signature changes. A change is a special event
+   (status 0x70) with note 55, beats in the velocity and the unit in the channel nibble.
+   initial_bar: bar length (ticks, 4/4) until the first change. bar_number_offset: byte of the pair
+   where the head's bar number is stored (in the continuation record). new_signature:
+   object_edit_phase mode used when inserting. repeat_meter: st_bar_mode_word value set when a
+   change repeats the current meter. */
 enum {
     signature_track = 15, signature_note = 55, signature_status = 0x70, initial_bar = 768,
     pair_size = 2 * record_size, bar_number_offset = 10, priority_bit = 64,
     new_signature = 0x101, repeat_meter = 10
 };
 
-/* 0x109CB2 insert_signature_change */
+/* 0x109CB2 insert_signature_change
+   Without signature changes (or at bar 1 of an empty track) this sets the song header meter.
+   Otherwise it adds a change pair to the signature track; beats == -1 rewrites the following
+   pair as a special event with note = mode and velocity = unit. */
 void insert_signature_change(long tick, short beats, short unit, short mode)
 {
     if (beats != -1 && (!st_word(st_signature_changes_word)
@@ -47,6 +56,7 @@ void insert_signature_change(long tick, short beats, short unit, short mode)
     object_edit_phase(2, 0, signature_track);
 }
 
+/* Moves every head back to the unsnapped position kept in its continuation record, then re-sorts. */
 static void restore_positions(uint32_t start)
 {
     for (decode_at(start); position() < tick_mask || decoded(st_flags_ptr);
@@ -74,6 +84,9 @@ static void remove_pair(uint32_t address)
     svc_20(st_pointer(address), st_pointer(address + pair_size));
 }
 
+/* Snaps one event to the nearest bar line of the current meter; a signature change then starts a
+   new meter. Of two changes on one bar the earlier is removed unless it has the priority bit (then
+   the later one is); false is returned so the caller starts over. With prune, a change repeating the meter is removed. */
 static bool align_event(struct meter *meter, bool prune, short *changed)
 {
     uint32_t cursor = st_cursor_value();
@@ -121,7 +134,9 @@ static bool align_event(struct meter *meter, bool prune, short *changed)
     return true;
 }
 
-/* 0x109F30 rebuild_signature_changes */
+/* 0x109F30 rebuild_signature_changes
+   Re-snaps all signature changes to bar lines and numbers the bars. A track left with only the
+   initial pair is emptied (svc_28). Returns 1 when something changed. */
 short rebuild_signature_changes(short enabled, short prune)
 {
     compute_bar_length();

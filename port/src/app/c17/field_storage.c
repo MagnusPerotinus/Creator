@@ -3,14 +3,14 @@
 #include "field_edit.h"
 
 enum {
-    storage_mask = 3,
+    storage_mask = 3,        /* field flags bits 0-1: size of the stored value */
     word_storage = 0,
     byte_storage = 1,
     long_storage = 2,
-    top_bit = 0x8000,
-    compact_label = 0x4000,
+    top_bit = 0x8000,        /* multiplier 0x8000: an on/off flag in bit 15 of a word */
+    compact_label = 0x4000,  /* format flag: the label under a slider is only 10 pixels high */
     compact_height = 10,
-    inset_unit = 128
+    inset_unit = 128         /* st_draw_inset_word is in 1/128 pixel per value step */
 };
 
 /* 0x102CF6 compute_field_drawing_bounds */

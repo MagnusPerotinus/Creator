@@ -4,6 +4,11 @@
 #include "services.h"
 #include "editor_input.h"
 
+/* Scan words (scan code in the high byte). The 0x65-0x72 codes are numeric keypad keys: 0x65 '/',
+   0x66 '*', 0x70 '0', 0x71 '.', 0x72 Enter; 0x4A and 0x4E are keypad '-' and '+'. 0x7B is the code the
+   ST gives for Alternate+4. umlaut_a/umlaut_o are the Atari character codes of the German umlauts.
+   segment_start/segment_end are offsets in the settings object; upper_prompt is the ST address of an
+   alert text. The *_button values are main page objects for main_button_command. */
 enum {
     escape = 0x0100,
     first_digit = 0x0200,
@@ -60,7 +65,7 @@ enum {
     umlaut_o = 0x94
 };
 
-/* 0x102F8A typed_number_digit */
+/* 0x102F8A typed_number_digit: digits typed within the timeout (120 passes) build one decimal number. */
 long typed_number_digit(short digit)
 {
     long value = digit;
@@ -86,6 +91,8 @@ static void move_without_preview(void)
     st_put_word(st_preview_enabled_word, preview);
 }
 
+/* Keypad '/': give the cursor event the current song position (or, under sync reference in sync
+   mode 2, the sync position) and step to the next row. */
 static void capture_song_tick(void)
 {
     select_event_column(0);
@@ -102,6 +109,7 @@ static void capture_song_tick(void)
     move_without_preview();
 }
 
+/* F1/F2: the cursor position becomes the start/end of the copy and process range. */
 static void mark_segment(bool end)
 {
     st_run_cursor(st_decode_callback);
@@ -115,6 +123,7 @@ static void mark_segment(bool end)
     st_put_long(end ? st_process_end_long : st_process_start_long, tick);
 }
 
+/* Run a main page key command with the main screen selected, then return to the editor screen. */
 static void main_page_key(short key)
 {
     short pending = st_word(st_key_pending_word);
@@ -301,6 +310,8 @@ static void ordinary_command(short scan, short modifiers, short saved_mode)
     character_command(scan, modifiers);
 }
 
+/* Keypad 0 / '.' / Enter are passed to key_command. Under external sync (except '.') the editor is
+   left first. Outside step mode the list follows the new play position. */
 static void transport_command(short scan, short saved_mode, short preview)
 {
     if (scan == transport_first && !st_word(st_key_mode_word))
@@ -359,7 +370,7 @@ void event_editor_key_command(void)
     case transport_middle:
     case transport_last:
         if (scan == transport_first && (st_word(st_digit_timeout_word) || modifiers))
-            break;
+            break;   /* keypad 0 while typing a number, or with a modifier, is not a transport key */
         transport_command(scan, mode, st_word(st_preview_enabled_word));
         return;
     case tab: {
@@ -409,7 +420,7 @@ void event_editor_key_command(void)
         key_command();
         return;
     default:
-        if (scan > (key_f2 | UINT8_MAX) && scan <= key_f10) {
+        if (scan > (key_f2 | UINT8_MAX) && scan <= key_f10) {   /* F3-F10 */
             key_command();
             return;
         }

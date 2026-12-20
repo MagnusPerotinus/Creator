@@ -3,10 +3,10 @@
 
 enum {
     clip_size = 16,
-    locator_format = 60,
-    left_item = 66,
+    locator_format = 60,        /* display format of the locator positions */
+    left_item = 66,             /* main page objects of the left and right locators */
     right_item = 67,
-    parameter_toggle = 0x8a
+    parameter_toggle = 0x8a     /* main page Mute button (mute_button in main_buttons.h) */
 };
 
 /* 0x1154D8 redraw_work_and_parameter_column */
@@ -65,6 +65,7 @@ short redraw_parameter_column(void)
     }
     st_put_word(st_active_field_word, parameter_rows);
 
+    /* Keep the Mute button's selected state in step with bit 0 of track byte 0. */
     bool enabled = (track_parameter_get(0, current_object_number()) & 1) != 0;
     short state = object_state_test(parameter_toggle, 1, st_cell_pointer(st_main_tree_ptr));
     if (enabled != (state != 0)) {

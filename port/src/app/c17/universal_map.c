@@ -3,6 +3,12 @@
 #include "page_focus.h"
 #include <string.h>
 
+/* curves_offset: byte offset of the curves in object 7. curve_fields: byte offset
+   of the field table in st_map_fields_words. curve_dialog: negative, so the tree
+   comes from Creator's own dialog table. curve_selector, curve_graph: field ids.
+   accept_curve .. smooth_curve: dialog buttons; right_click is added to the
+   button number for a right click. redraw_curve: page click result that redraws
+   the page. */
 enum {
     curve_size = 128, curve_count = 4, curves_offset = 0x958, curve_fields = 0xd2,
     curve_dialog = -11, curve_selector = 4, curve_graph = 2, accept_curve = 2,
@@ -15,6 +21,7 @@ static unsigned char *curves(void)
     return st_pointer((uint32_t)svc_15(object_header, settings_object)) + curves_offset;
 }
 
+/* 1-2-1 smoothing of the inner points; a right click keeps local peaks and dips. */
 static void smooth(unsigned char *values, const unsigned char *source, bool preserve_peaks)
 {
     for (int point = 1; point < last_point; ++point) {

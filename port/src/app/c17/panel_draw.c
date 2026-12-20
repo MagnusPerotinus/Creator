@@ -3,12 +3,12 @@
 #include "pattern_panel.h"
 
 enum {
-    signature_offset = 0x1e,
-    resolution_offset = 0x20,
+    signature_offset = 0x1e,    /* song header unit_offset */
+    resolution_offset = 0x20,   /* song header grid_offset */
     label_gap = 4,
     last_digit = 5,
     number_bytes = 10,
-    restore_clip = -99
+    restore_clip = -99          /* set_clip_rect full_screen value */
 };
 
 static short draw_item(void *tree, short item, short depth)
@@ -94,7 +94,9 @@ void redraw_full_screen(void)
     clip_to_screen_if_needed(0, 0, st_word(st_screen_width_word), st_word(st_screen_height_word));
 }
 
-/* 0x12EF7C clip_to_screen_if_needed */
+/* 0x12EF7C clip_to_screen_if_needed
+   Clips to the rectangle when it reaches past the screen edge, otherwise selects full-screen
+   clipping (set_clip_rect ignores the other arguments then). */
 void clip_to_screen_if_needed(short left, short top, short width, short height)
 {
     if (st_word(st_screen_width_word) < (short)(width + left) ||

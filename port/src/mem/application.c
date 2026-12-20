@@ -30,7 +30,8 @@ _Alignas(16) unsigned char atari_sysvars[ATARI_SYSVARS_SIZE];
 
 static void __attribute__((constructor)) initialize_application(void)
 {
-    /* Parameter label metrics and cap / edge scanlines */
+    /* Parameter label metrics and cap / edge scanlines. The raw addresses below are
+       parameter_raster_glyph_1e ... _138 of globals.h, offsets from st_raster_base_word (parameter_raster.c). */
     WORDS(st_raster_base_word,
         0x0002, 0x0003, 0x0005, 0x0005, 0x0006, 0x0006, 0x0002, 0x0003, 0x0005, 0x0005, 0x0004, 0x0002,
         0x0003, 0x0004, 0x0006);
@@ -64,6 +65,7 @@ static void __attribute__((constructor)) initialize_application(void)
     WORDS(st_dialog_layout_word, 1);
     WORDS(st_page_draw_word, 1);
     WORDS(st_data_offset_word, 0, 0x1819, 0x1E1E);
+    /* Both indexed by the SMPTE frame format (st_frame_format_ptr): 80 and 25 times 24, 25, 30, 30. */
     WORDS(st_time_steps_word, 0x0780, 0x07D0, 0x0960, 0x0960);
     WORDS(st_frame_rates_word, 0x0258, 0x0271, 0x02EE, 0x02EE);
     TEXT(0x31456, "   \0003:2\0002:1\0002:3\0001:2");
@@ -83,9 +85,12 @@ static void __attribute__((constructor)) initialize_application(void)
     WORDS(st_double_click_ticks_long, 0, 45);
     WORDS(st_position_step_word, 1);
     WORDS(st_digit_step_long, 0, 0x2710);
+    /* step per digit position (10000, 1000, 100, 10, 1), read by field_steps.c */
     WORDS(st_digit_table_word, 0x2710, 0x2710, 0x2710, 0x03E8, 0x03E8, 100, 10, 1, 1);
     WORDS(st_tempo_step_long, 0, 1);
     WORDS(st_time_step_long, 0, 1);
+    /* Step tables for value_table_step (storage.c): the first word is the number of entries it searches
+       (narrow: 6, so its last value 128 is never reached). */
     WORDS(st_steps_wide_word,
         23, 0xFF40, 0xFF80, 0xFFA0, -64, -48, -32, -24, -16, -12, -8, 0,
         8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 0x0180, 0x0300);
@@ -373,6 +378,7 @@ static void __attribute__((constructor)) initialize_application(void)
     WORDS(st_arrange_step_long,
         0, 0, 0, 99, 1, 1, 1, 0, 0, 0xE200, 0x7D00, 1,
         71, 4);
+    /* 1 << n for the 16 channels, then a run of spaces */
     WORDS(st_channel_bits_word,
         1, 2, 4, 8, 16, 32, 64, 128, 0x0100, 0x0200, 0x0400, 0x0800,
         0x1000, 0x2000, 0x4000, 0x8000, 0, 0x2020, 0x2020, 0x2020, 0x2020, 0x2020, 0x2020, 0x2020,
@@ -984,13 +990,14 @@ static void __attribute__((constructor)) initialize_application(void)
     TEXT(st_middle_c_byte, "C3");
     BYTES(st_release_hint_byte, 107, 52);
     WORDS(st_text_styles_word, 3, 2, 1, -3, -2, -1);
+    /* Indexed by bar width 0-16 pixels (vertical_bar.c): the left-aligned pixel mask, then the edge pixels. */
     WORDS(st_bar_masks_word,
         0x8000, 0x8000, 0xC000, 0xE000, 0xF000, 0xF800, 0xFC00, 0xFE00, 0xFF00, 0xFF80, -64, -32,
         -16, -8, -4, -2, -1);
     WORDS(st_bar_edges_word,
         0, 0, 0, 0, 0x9000, 0x8800, 0x8400, 0x8200, 0x8100, 0x8080, 0x8040, 0x8020,
         0x8010, 0x8008, 0x8004, 0x8002, 0x8001);
-    BYTES(st_midi_data_byte_counts_byte, 2, 2, 2, 2, 1, 1, 2, 2);
+    BYTES(st_midi_data_byte_counts_byte, 2, 2, 2, 2, 1, 1, 2, 2);   /* data bytes for status 8x-Fx */
     BYTES(st_midi_event_byte_counts_byte, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7);
     TEXT(st_filename_error_text, "[3][FILENAME ERROR!][CANCEL]");
     TEXT(st_file_key_o1_byte, "o1");
@@ -1005,7 +1012,7 @@ static void __attribute__((constructor)) initialize_application(void)
     BYTES(st_file_key_o5_byte, 111, 53);
     WORDS(st_buffer_depth_word, 0, 0x0200);
 
-    /* Bit interpreter operands and programs */
+    /* Bit interpreter operands and programs (main_memory.c publishes 0x348A0 as the interpreter table) */
     BYTES(0x346CC,
         4, 6, 6, 0, 0, 9, 0, 1, 6, 1, 2, 9,
         1, 3, 6, 2, 4, 9, 2, 5, 6, 3, 6, 9,
@@ -1086,7 +1093,7 @@ static void __attribute__((constructor)) initialize_application(void)
         0x8B, 0, 0, 11, 0, 0, 7, 0, 0x8B, 0, 0, 16,
         2, 0, 0, 3, 0x8B, 3, 2, 64);
 
-    /* Parameter text rules */
+    /* Parameter text rules (main_window.c stores this address in st_text_rules_ptr) */
     WORDS(0x34A64,
         47, 45, 41, 0, 48, 46, 44, 43, 42, 49, 49, 0,
         36, 34, 32, 48, 21, 21, 37, 36, 35, 34, 33, 32,
@@ -1137,8 +1144,8 @@ static void __attribute__((constructor)) initialize_application(void)
     WORDS(st_lynex_id_word, -1);
     WORDS(st_font_height_word, 16);
     WORDS(st_text_columns_word, 40);
-    WORDS(st_screen_width_word, 0x0280);
-    WORDS(st_screen_height_word, 0x0190);
+    WORDS(st_screen_width_word, 0x0280);     /* 640 */
+    WORDS(st_screen_height_word, 0x0190);    /* 400 */
     WORDS(st_baseline_word, 13, 79);
     WORDS(st_start_display_word, 6);
     WORDS(st_window_kind_word, 0x01EF);
@@ -1146,6 +1153,8 @@ static void __attribute__((constructor)) initialize_application(void)
     WORDS(st_palette_one_word, 0x03E8, 0x03E8, 0x03E8);
     WORDS(st_running_word, 1);
     WORDS(st_field_drag_word, 1, 1, 0x2710, 0x03E8, 100, 10, 1);
+    /* Stored with every byte plus 1; restore_main_page (editor_commands.c) subtracts 1 once while
+       st_exit_pending_word is set, giving the space-padded window title "C R E A T O R   3.16   (c) 1992 Lengeling". */
     TEXT(st_window_title_text,
         "!!!!!!!!!!!!!!!!!!!!!!!D!S!F!B!U!P!S!!4/27!!!)d*!2::2!Mfohfmjoh!!!!!!");
     TEXT(st_window_redraw_word,
@@ -1160,7 +1169,8 @@ static void __attribute__((constructor)) initialize_application(void)
     TEXT(st_lynex_text, "LYNEX   ");
     TEXT(st_lynex_port_text, "[1][MIDI PORT D is|internally connected!][ OK ]");
 
-    /* parse_language_text splits this mutable catalog at each '~'. */
+    /* parse_language_text splits this mutable catalog at each '~'. It is the built-in language text at
+       0x35018 (main_start.h built_in_language); 0x38102 is the first slot of pointer_slots.h after it. */
     static const char *const messages[] = {
 #include "messages.inc"
     };

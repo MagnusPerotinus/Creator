@@ -5,6 +5,7 @@
 #include "editor_rows.h"
 
 enum {
+    /* Change codes passed to notify_editors */
     position_changed = 5,
     pseudo_changed = 7,
     velocity_changed = 8,
@@ -15,37 +16,40 @@ enum {
     extension_margin = 80,
     text_offset = 88,
     drop_margin = 64,
-    list_rows = 16,
-    length_column = 5,
-    large_step = 10,
+    list_rows = 16,          /* rows of the event list (list_row_at_mouse) an event can be dropped on */
+    length_column = 5,       /* event columns: 0 position, 1 status, 2 channel, 3 pitch, 4 value, 5 length */
+    large_step = 10,         /* step of a fast change; on a note's pitch it becomes an octave */
     octave = 12,
     hundredths = 100,
-    loop_event = 0x40,
-    split_value = 0x60,
+    /* Event statuses (byte 1, bits 4-7) */
+    loop_event = 0x40,       /* marker events; data 1 = 0 is a loop */
+    split_value = 0x60,      /* hardware events: value has one more low bit in the status nibble */
     poly_pressure = 0xa0,
-    status_step = 16,
+    status_step = 16,        /* status / 16 is the number shown in the status column */
+    /* Pseudo event numbers (data 1 of status 0x70) */
     channel_command = 55,
     first_channel_event = 5,
     last_short_event = 12,
     channel_event_limit = 20,
     text_event = 60,
     alternate_text = 61,
-    value_center = 128,
-    first_bar = 7680,
-    typed = 0x7a7,
-    signature_track = 15,
+    value_center = 128,      /* pseudo event 2 stores its signed value offset by this */
+    first_bar = 7680,        /* song position of bar 1 */
+    typed = 0x7a7,           /* step code: set an absolute value (typed in, or passed in) instead of stepping */
+    signature_track = 15,    /* object number of the signature list */
     pseudo = 0x70,
     controller = 0xb0,
     bend = 0xe0,
     system_event = 0xf0,
     channel_mask = 15,
-    velocity_field = 0x3216a,
-    centered_field = 0x32178,
-    hundredths_field = 0x32194,
-    pitch_field = 0x321cc,
-    position_field = 0x321da,
-    status_field = 0x321f6,
-    channel_field = 0x32204
+    /* 14-byte field records for change_field_value (layout in field_edit.h) */
+    velocity_field = 0x3216a,   /* 1..127 */
+    centered_field = 0x32178,   /* -127..127 */
+    hundredths_field = 0x32194, /* tempo in hundredths, format tempo_digits (0xa4) */
+    pitch_field = 0x321cc,      /* 0..127 shown as note names */
+    position_field = 0x321da,   /* from -7680 (song start relative to bar 1) up to position_limit */
+    status_field = 0x321f6,     /* status numbers 10..14 (0xA0-0xE0) */
+    channel_field = 0x32204     /* 1..16 */
 };
 
 static short column_x(int column, enum st_cell offsets)
@@ -63,6 +67,8 @@ static long number(long value, short step, int descriptor, short field_x, short 
     return change_field_value(value, step, (long)st_address(atari_mem + descriptor), field_x, baseline, 0, 0, 0, 0, 0);
 }
 
+/* Decode the note off of the note at the cursor. Its address is cached in st_cached_release_long
+   (st_cached_word = 1) so later steps of the same edit find it again. False when the note has none. */
 static bool select_release(void)
 {
     if (!st_word(st_cached_word)) {
@@ -187,11 +193,13 @@ void edit_event_position(short step, long tick)
         st_set_cursor(attack);
     }
     if (st_word(st_working_object_word) == signature_track) {
+        /* A signature's continuation record carries the position too: keep it in step. */
         unsigned char *next = st_pointer(attack + record_size);
         if (*next & continuation)
             be_write32(next, (be_read32(next) & ~(uint32_t)tick_mask) | (uint32_t)target);
     }
     long sorted = svc_1E(st_cell_pointer(st_object_events_ptr));
+    /* A nonzero low byte from the sort means events changed places: redraw the whole list. */
     if (!(sorted & UINT8_MAX) && !tail) {
         refresh_event_graphic();
         if (st_word(st_cached_word))
@@ -217,6 +225,7 @@ static void change_channel(int type, short step, short field_x, short baseline)
         return;
     short pitch = decoded(st_note_ptr);
     short original = decoded(st_status_ptr);
+    /* A marker event with both data bytes set toggles bit 0 of its status instead of a channel. */
     if (type == loop_event && pitch && decoded(st_velocity_ptr)) {
         set_decoded(st_status_ptr, original ^ 1);
         st_run_cursor(st_encode_callback);
@@ -248,6 +257,9 @@ static void change_channel(int type, short step, short field_x, short baseline)
     notify_editors(channel_changed);
 }
 
+/* Edit one data word of an extension line (decoded flags word nonzero). A double click with Shift held
+   stores the column in the flags word, or deletes the event on column 0; a column at or past the flags word
+   stores column + 1 there. */
 static void change_extension(short column, short step)
 {
     if (column < 0 || column >= record_size)
@@ -285,6 +297,8 @@ static void change_extension(short column, short step)
     invert_event_column();
 }
 
+/* An event row dragged by its status: dropped on the list area it goes to that list row, dropped outside the
+   editor it is deleted, otherwise a new event of that status is inserted at the row under the mouse. */
 static void drop_event(int type)
 {
     short row = mouse_in_list_area() ? list_row_at_mouse() : -1;
@@ -322,6 +336,8 @@ static void change_status(int type, short step, short field_x, short baseline)
     if (type < note_off || type >= system_event)
         return;
     short channel = (short)(decoded(st_status_ptr) & channel_mask);
+    /* A double click cycles 0xA0..0xE0 round, or switches a release between note on with velocity 0
+       and note off. */
     if (st_word(st_clicks_word) == 2) {
         if (type >= poly_pressure) {
             type = type == bend ? poly_pressure : type + status_step;
@@ -335,7 +351,7 @@ static void change_status(int type, short step, short field_x, short baseline)
         }
         st_run_cursor(st_encode_callback);
     }
-    if ((st_word(st_event_keys_word) & 4) && type > note_on) {
+    if ((st_word(st_event_keys_word) & 4) && type > note_on) { /* Control held: step the status number */
         short selected = (short)number(type / status_step, 1, status_field, field_x, baseline);
         set_decoded(st_status_ptr, channel | (selected * status_step));
         st_run_cursor(st_encode_callback);

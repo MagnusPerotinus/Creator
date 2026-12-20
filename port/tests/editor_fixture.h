@@ -1,5 +1,14 @@
 /* Script the editor boundary in checks that link no Windows UI.
-   The application and note_edit_check use the actual editor instead. */
+   The application and note_edit_check use the actual editor instead.
+
+   c17_check and x64_song link editor_fixture.c and pass -Wl,--wrap=NAME for every
+   wrapper declared in this header (tests/CMakeLists.txt reads the wrapper names from
+   this file, so name new wrappers only in declarations). Calls to NAME then reach the
+   fixture's wrapper; __real_NAME still reaches the program's own routine.
+
+   Each stub either records what the program asked for in struct editor_fixture,
+   returns a value the test scripted there beforehand, or aborts because the
+   tests must never reach it. Several fields are shared by unrelated stubs. */
 #ifndef CREATOR_EDITOR_FIXTURE_H
 #define CREATOR_EDITOR_FIXTURE_H
 
@@ -7,54 +16,99 @@
 extern "C" {
 #endif
 
+/* One scripted evnt_multi result: returned event flags, key, shift state and
+   the first message word. */
 struct page_event {
     short flags, key, modifiers, message;
 };
 
+/* Fixture state: a single static instance from editor_fixture_state(). Tests
+   set the scripted inputs, call into the program and check the recorded output.
+   The *_hash fields fold every argument of a drawing call in order (h = h * 31 + x). */
 struct editor_fixture {
+    /* evnt_multi returns events[event_next++]; it aborts after event_count. */
     struct page_event events[8];
+    /* Input driver intervals begun and ended, and keys forwarded to the loader. */
     short event_count, event_next, interval_starts, interval_ends, forwarded;
-    unsigned int clock_reads, clock_returns;
+    unsigned int clock_reads, clock_returns; /* enter_supervisor and leave_supervisor calls */
+    /* Hashes and counts of parameter fields, text and filled rectangles drawn. */
     unsigned int field_hash, text_hash, field_count, text_count, fill_hash;
+    /* drop_x: x answered by graf_dragbox for a moved note bar; resize_*: size
+       answered by graf_rubberbox; drag_kind: 3 after a rubberbox, 4 after a move. */
     short drop_x, resize_width, resize_height, drag_kind;
+    /* Format and position of the last field and text drawn; boxed_left is the left
+       edge of the last one drawn while boxed text was on. */
     short last_format, field_left, field_top, text_left, text_top, boxed_left;
     long last_number, last_context;
-    char last_text[32];
+    char last_text[32]; /* last text drawn, cut to 31 characters */
+    /* from/to: values the range dialogs return; result: return value of most
+       scripted dialogs and commands; choice: the button an alert returns. */
     short from, to, result, choice;
+    /* polls counts Bconstat(2) calls, which return key_ready. While drag_samples
+       is positive, each read_mouse moves the ST mouse to drag_x (if not 0), drag_y. */
     short polls, key_ready, drag_samples, drag_x, drag_y;
-    int scroll;
+    int scroll; /* net text rows scrolled, up positive */
+    /* baseline of the last blank line or list row drawn; blank lines drawn;
+       wind_set slider positions set. */
     short baseline, blanks, sliders;
-    short row_inverts, column_inverts;
+    short row_inverts, column_inverts; /* event rows inverted; XOR rectangles */
+    /* VDI write mode, the last XOR rectangle, and the last box passed to
+       objc_draw, graf_rubberbox or graf_dragbox. */
     short write_mode, rectangle[4], clip[4];
+    /* screens: Setscreen and update_screen calls; hit/child_hit: objc_find
+       results; drop_y: y answered for a dragged divider; last Kbrate values. */
     short screens, hit, child_hit, drop_y, key_delay, key_repeat;
-    unsigned int frame_hash;
+    unsigned int frame_hash; /* draw_frame_and_check_dongle arguments */
     short move_item, layout_item;
+    /* Counts of transport requests, Softlink commands, key and mouse dispatches,
+       message tests and byte-code runs, and play-position follows. bars is not used. */
     short transport, bars, softlinks, keys, graphics, follows;
     short sync_changes, tempo_updates, menu_updates, signature_changes;
+    /* beats/unit/signature_tick: the last signature change inserted;
+       tempo_records: svc_39 calls; locate_commands: Unitor locates and Goto. */
     short beats, unit, tempo_records, locate_commands;
     long signature_tick;
+    /* Hyper Edit velocity bars drawn and their hash; ruler labels; polyline hash. */
     unsigned int bar_count, bar_hash, labels, line_hash;
+    /* last_bar: all six arguments of the last bar. lines/fills: polylines and
+       non-XOR fills drawn. drag_button: mouse button held during a scripted drag. */
     short first_bar_bottom, last_bar[6], lines, fills, line_style, drag_button;
-    short preview_status, preview_channel, preview_note, preview_velocity;
+    short preview_status, preview_channel, preview_note, preview_velocity; /* last note preview */
+    /* offset_item: last objc_offset item, reset to -1 by each field drawn;
+       choice_draws: padded choice texts drawn. */
     short cursor_hides, cursor_shows, offset_item, choice_draws;
-    long last_tick;
+    long last_tick; /* last tick passed to svc_27 or follow_play_position */
+    /* dialog: number of the last dialog run (several stubs store fixed 1..6 or count up). */
     short redraws, rows, alerts, busy, edits, dialog;
-    unsigned int saved_cursor, saved_events;
+    unsigned int saved_cursor, saved_events; /* kept across the object edit phases */
+    /* General-purpose recorders: each stub stores its main argument in one of these. */
     short object, mode, setting, operation;
+    /* Dialog 15 returns target_pattern and target_channel; initial_channel is
+       the channel it was opened with. */
     short target_pattern, target_channel, initial_channel;
+    /* range_result: return of the range dialog; drawn: last objc_draw item;
+       random_value: what Random returns. */
     short range_result, drawn, random_value;
-    unsigned char hidden[41];
-    short thumb, slider, slider_sizes, titles;
+    unsigned char hidden[41]; /* items 1..40: bit 0 of the last set_objects_hidden flags */
+    short thumb, slider, slider_sizes, titles; /* wind_set slider size and position, title sets */
+    /* entries: playback open requests acknowledged in objc_offset; signatures:
+       editor signature object (item 4) drawn alone. */
     short entries, page_loads, driver_reads, signatures, free_draws;
+    /* previous/next_object: tracks passed to finish_recording; undo_checks: undo
+       copy dongle checks; locator_draws: locator fields drawn at item 0x43. */
     short previous_object, next_object, undo_checks, object_checks, locator_draws;
+    /* divider: top, upper bound, bound height and width of a dragged divider. */
     short divider[4], update_mode, layout_calls;
-    short drag_modifiers;
-    void *physical_page;
+    short drag_modifiers; /* shift state read_shift_state returns (4 = Control) */
+    void *physical_page; /* last pages passed to Setscreen; page also holds dialog data */
     void *page;
+    /* input_name is typed into the next input dialog (4..6); previous_name keeps
+       the text it replaced, except in the number dialog. */
     char input_name[9], previous_name[9];
 };
 
-/* Only test binaries redirect external drawing and button requests. */
+/* The wrapped routines, each with its original (__real_) and fixture version.
+   Only test binaries redirect these drawing, input, dialog, file and device calls. */
 void __real_new_song(void);
 void __wrap_new_song(void);
 void __real_handle_softlink_command(void);
@@ -433,6 +487,7 @@ void __real_write_tempo_events(long start, long end, long tempo, long time);
 void __wrap_write_tempo_events(long start, long end, long tempo, long time);
 void __real_cursor_to_list_start(void);
 void __wrap_cursor_to_list_start(void);
+/* The one fixture instance shared by all stubs and the test. */
 struct editor_fixture *editor_fixture_state(void);
 
 #ifdef __cplusplus

@@ -1,4 +1,13 @@
-/* UI-free driver for the standalone and archived-code comparisons. */
+/* UI-free driver for the standalone and archived-code comparisons.
+
+   Linked into c17_check and x64_song, which do not link the Windows layer. The
+   file provides three kinds of definitions:
+   - wrappers for the routines declared in editor_fixture.h (linked with --wrap);
+   - the TOS, GEM and VDI calls and loader services the tested code reaches;
+   - stubs that abort() because the tests must never reach them.
+   The recording stubs write into struct editor_fixture, and the scripted ones
+   return what the test stored there. Address checks against ST memory cells
+   make a stub abort if it is called with arguments it does not model. */
 #include "editor_fixture.h"
 #include "editor_services.h"
 #include "creator_c.h"
@@ -16,6 +25,8 @@ struct editor_fixture *editor_fixture_state(void)
 
 /* Keep the editor's row table, scrolling and selection logic live.
    Only the actual drawing and input devices are replaced here. */
+/* GEM OBJECT size and its ob_x/ob_y offsets, the objc_draw/objc_find depth the
+   editor uses, and the highest graf_mouse shape number accepted. */
 enum { gem_size = 24, gem_left = 16, gem_top = 18, gem_depth = 8, max_mouse = 6 };
 
 void *Logbase(void)
@@ -23,6 +34,8 @@ void *Logbase(void)
     return st_cell_pointer(st_screen_ptr);
 }
 
+/* Record the page switch. As in XBIOS, an address of -1 leaves that page
+   unchanged; a resolution change is not expected. */
 void Setscreen(void *logical, void *physical, short resolution)
 {
     if (resolution != -1)
@@ -41,9 +54,10 @@ void st_count_down(long rounds)
     abort(); /* Opening must have been acknowledged during layout. */
 }
 
+/* Record title and vertical slider updates of the main window. */
 short wind_set(short handle, short field, short first, short second, short third, short fourth)
 {
-    enum { title = 2, position = 9, size = 16 };
+    enum { title = 2, position = 9, size = 16 }; /* WF_NAME, WF_VSLIDE, WF_VSLSIZE */
     if (handle != st_word(st_main_window_word) || third || fourth)
         abort();
     struct editor_fixture *state = editor_fixture_state();
@@ -67,9 +81,10 @@ short wind_set(short handle, short field, short first, short second, short third
     return 1;
 }
 
+/* Count the dongle check made before an undo copy (make_undo_copy); it returns 0. */
 short __wrap_check_dongle_in_editor(long base, short offset, void *data)
 {
-    enum { check_base = 0x8000, check_offset = 0x300 };
+    enum { check_base = 0x8000, check_offset = 0x300 }; /* the arguments editor_object.c passes */
     if (base != check_base || offset != check_offset || data != atari_mem + st_shared_value_long)
         abort();
     ++editor_fixture_state()->undo_checks;
@@ -140,15 +155,16 @@ void __wrap_draw_free_events(void) { ++editor_fixture_state()->free_draws; }
 
 void __wrap_load_midi_file_data(long mode)
 {
-    enum { fresh_page = -999 };
+    enum { fresh_page = -999 }; /* reload_page in editor_session.c */
     if (mode != fresh_page)
         abort();
     ++editor_fixture_state()->page_loads;
 }
 
+/* Count the editor's driver reads (returning the scripted result) and sync changes. */
 short __wrap_driver_command(short command)
 {
-    enum { read_step = 16, sync_command = 9 };
+    enum { read_step = 16, sync_command = 9 }; /* driver_read (editor_session.c), driver_sync_command (song_fields.c) */
     if (command == sync_command) {
         ++editor_fixture_state()->sync_changes;
         return 0;
@@ -167,6 +183,8 @@ short vswr_mode(short handle, short mode)
     return mode;
 }
 
+/* Hash every filled rectangle. In XOR mode (3) it is an inversion: keep its
+   corners; other modes only count as fills. */
 void vr_recfl(short handle, editor_gem_word *points)
 {
     struct editor_fixture *state = editor_fixture_state();
@@ -183,6 +201,8 @@ void vr_recfl(short handle, editor_gem_word *points)
     ++state->column_inverts;
 }
 
+/* Record the item and clip box. Item 4 of the editor tree drawn alone (depth 0)
+   is the signature object. */
 short objc_draw(struct OBJECT *tree, short item, short depth, short left, short top, short width, short height)
 {
     if (!tree || (depth != gem_depth && depth != 1 && depth != 0))
@@ -228,6 +248,7 @@ short objc_offset(struct OBJECT *tree, short item, editor_gem_word *left, editor
     return 1;
 }
 
+/* Resizing a note bar in the graphic editor: answer the scripted size. */
 short graf_rubberbox(short left, short top, short min_width, short min_height,
                      editor_gem_word *width, editor_gem_word *height)
 {
@@ -245,6 +266,8 @@ short graf_rubberbox(short left, short top, short min_width, short min_height,
 short graf_dragbox(short width, short height, short left, short top, short bound_x, short bound_y,
                    short bound_width, short bound_height, editor_gem_word *end_x, editor_gem_word *end_y)
 {
+    /* A note bar moved sideways in the graphic editor, bounded by the bar plus
+       editor_margin (128): drop it at drop_x on the same row. */
     if (bound_width == width + 128 && bound_height == height && bound_y == top) {
         struct editor_fixture *state = editor_fixture_state();
         state->drag_kind = 4;
@@ -256,6 +279,8 @@ short graf_dragbox(short width, short height, short left, short top, short bound
         be_write16(end_y, (uint16_t)top);
         return 1;
     }
+    /* Otherwise a 2-pixel divider line dragged vertically (editor_mouse.c):
+       record its bounds and drop it at drop_y. */
     if (width != bound_width || height != 2 || left != bound_x)
         abort();
     struct editor_fixture *state = editor_fixture_state();
@@ -280,7 +305,7 @@ void __wrap_apply_song_tempo(void) { ++editor_fixture_state()->tempo_updates; }
 
 short __wrap_send_unitor_command(short command)
 {
-    if (command != 11)
+    if (command != 11) /* locate_command in song_transport.c */
         abort();
     ++editor_fixture_state()->locate_commands;
     return 0;
@@ -524,6 +549,7 @@ long svc_38(short enabled, short bit)
 void __wrap_main_button_command(short button) { editor_fixture_state()->setting = button; }
 void __wrap_dispatch_page_key(void) { ++editor_fixture_state()->keys; }
 void __wrap_test_all_messages(void) { ++editor_fixture_state()->graphics; }
+/* Commands that open a dialog only record which one (dialog 1..6). */
 void __wrap_edit_midi_thru(void) { editor_fixture_state()->dialog = 1; }
 void __wrap_edit_input_handling(void) { editor_fixture_state()->dialog = 2; }
 void __wrap_sync_reference_command(void) { editor_fixture_state()->dialog = 3; }
@@ -575,6 +601,7 @@ short __wrap_dispatch_menu_shortcut(short menu_index)
     return editor_fixture_state()->result;
 }
 
+/* Record the requested signature change instead of inserting it. */
 void __wrap_insert_signature_change(long tick, short beats, short unit, short mode)
 {
     if (mode)
@@ -595,6 +622,8 @@ long __wrap_sync_reference_to_position(long reference, short mode)
 
 void __wrap_encode_note_and_preview(void) { st_run_cursor(st_encode_callback); }
 void __wrap_insert_text_event(void) { ++editor_fixture_state()->dialog; }
+/* Return the scripted shift state (4 = Control), or the mouse buttons when none is
+   held, and store it where the program keeps the event keys. */
 short __wrap_read_shift_state(void)
 {
     short state = editor_fixture_state()->drag_modifiers;
@@ -699,6 +728,7 @@ void __wrap_request_midi_event_preview(short status, short channel, short note, 
     state->preview_velocity = velocity;
 }
 
+/* Sent while the score is active: record the task and count layout requests. */
 long svc_2E(short task)
 {
     enum { layout = 13 };
@@ -759,6 +789,7 @@ short wind_get(short handle, short field, editor_gem_word *first, editor_gem_wor
 }
 
 void __wrap_update_screen(void) { ++editor_fixture_state()->screens; }
+/* Font switches go into the text hash: 1 normal, 2 small, 3 medium. */
 static void record_font(unsigned int size)
 {
     struct editor_fixture *state = editor_fixture_state();
@@ -797,6 +828,8 @@ short evnt_multi(short flags, short clicks, short mask, short state,
                  editor_gem_word *modifiers, editor_gem_word *key, editor_gem_word *count)
 {
     struct editor_fixture *fixture = editor_fixture_state();
+    /* Only one wait is modelled: keyboard, button, message and timer events (0x33),
+       left button double click, no rectangles, zero timer. */
     if (flags != 0x33 || clicks != 2 || mask != 1 || state != 1 ||
         first || left1 || top1 || width1 || height1 || second || left2 || top2 || width2 || height2 ||
         timer_low || timer_high || fixture->event_next >= fixture->event_count || fixture->event_next >= 8)
@@ -821,10 +854,11 @@ long Bconin(short device) { (void)device; abort(); }
 short vsf_style(short handle, short style) { return vsf_color(handle, style); }
 void vsl_udsty(short handle, short pattern)
 {
-    if (handle != st_word(st_vdi_word) || pattern != 0x5555)
+    if (handle != st_word(st_vdi_word) || pattern != 0x5555) /* dotted line */
         abort();
 }
 
+/* BIOS device 3 (MIDI) never has input; device 2 (console) returns key_ready. */
 short Bconstat(short device)
 {
     if (device == 3)
@@ -867,6 +901,9 @@ void __wrap_copy_raster_block(short handle, short mode, long points, short high,
     const unsigned char *source = st_pointer(((uint32_t)(uint16_t)high << 16) | (uint16_t)low);
     const unsigned char *screen = st_pointer((uint32_t)destination);
     const unsigned char *box = st_pointer((uint32_t)points);
+    /* Replace mode (3) from the label scratch MFDB (320 x 100, 20 words a row) to
+       the screen MFDB (null address, 640 x 400, 40 words), both one plane; see
+       parameter_raster.c. The box is source x1, 0, x2, y2 then the destination corners. */
     if (handle != st_word(st_vdi_word) || mode != 3 || be_read32(screen) ||
         be_read16(source + 4) != 320 || be_read16(source + 6) != 100 || be_read16(source + 8) != 20 ||
         be_read16(screen + 4) != 640 || be_read16(screen + 6) != 400 || be_read16(screen + 8) != 40 ||
@@ -877,6 +914,7 @@ void __wrap_copy_raster_block(short handle, short mode, long points, short high,
     int bottom = be_read16(box + 6);
     int left = be_read16(box + 8);
     int top = be_read16(box + 10);
+    /* The scratch area holds 120 rows even though its MFDB advertises 100. */
     if (be_read16(box + 2) || start > end || end >= 320 || bottom >= 120 ||
         left + end >= 640 || top + bottom >= 400 ||
         be_read16(box + 12) != left + end || be_read16(box + 14) != top + bottom)
@@ -896,6 +934,7 @@ void __wrap_copy_raster_block(short handle, short mode, long points, short high,
     }
 }
 
+/* Trace all text; also count ruler labels and blank list lines (with their baseline). */
 short __wrap_draw_text_fast(short left, short baseline, void *text)
 {
     struct editor_fixture *state = editor_fixture_state();
@@ -921,6 +960,8 @@ void __wrap_scroll_text_rows_down(short height, void *left, void *right, long bo
     scroll_text_rows_up((short)-height, left, right, bottom);
 }
 
+/* Phase 1 saves the cursor and event pointer and moves to the object's first
+   event under the filter (1 = nothing to edit); phase 2 restores both. */
 short __wrap_object_edit_phase(short phase, short filter, short object)
 {
     struct editor_fixture *state = editor_fixture_state();
@@ -970,7 +1011,7 @@ short __wrap_draw_parameter_field(long value, short format, short left, short to
     // Name buffers live on different native stacks. Compare their text,
     // keeping the exact context word for non-text formats.
     unsigned int content = (uint32_t)context;
-    if (context && (format == 0xbe || format == 0xbf)) {
+    if (context && (format == 0xbe || format == 0xbf)) { /* text and name pointer formats */
         const unsigned char *text = st_pointer((uint32_t)context);
         content = 0;
         while (*text)
@@ -978,10 +1019,12 @@ short __wrap_draw_parameter_field(long value, short format, short left, short to
     }
     hash = ((hash * 31u + top) * 31u + content) * 31u + field_index;
     state->field_hash = hash * 31u + boxed;
-    if (format == 0x42 || format == 0x47) {
+    if (format == 0x42 || format == 0x47) { /* editor time and bar number formats count as rows */
         state->baseline = top;
         ++state->rows;
     }
+    /* Count locator times drawn at item 0x43. Item 73 holds the Transform page's
+       progress (see reset_editor_trees in x64_loader.cpp). */
     enum { locator = 0x3c, right_edge = 0x43, transform_target = 73, target_format = 15 };
     if (format == locator && state->offset_item == right_edge)
         ++state->locator_draws;
@@ -1018,6 +1061,7 @@ void __wrap_menu_check_item(short item, void *tree)
     editor_fixture_state()->setting = item;
 }
 
+/* Item 4 gets a fixed rectangle: 20, 30, 600 x 100. */
 void __wrap_object_rectangle(short item, void *tree, void *left, long top, long width, long height)
 {
     (void)tree;
@@ -1033,6 +1077,7 @@ void __wrap_wait_mouse_press(short delay) { editor_fixture_state()->mode = delay
 
 /* A single editable TEDINFO is sufficient for the three pop-up dialogs.
    Keep the descriptor outside the program image, like the GEM resources. */
+/* input_spec is ob_spec of object 1 (24 + 12); the TEDINFO (28 bytes) follows the two objects. */
 enum { input_dialog_first = 4, number_dialog = 5, input_dialog_last = 6, input_spec = 0x24 };
 static unsigned char *dialog_storage(void)
 {
@@ -1040,6 +1085,7 @@ static unsigned char *dialog_storage(void)
     return tree;
 }
 
+/* Trees 4..6 are the input dialogs above; tree 11 is the current page tree. */
 short rsrc_gaddr(short type, short index, void *address)
 {
     if (!type && index >= input_dialog_first && index <= input_dialog_last) {
@@ -1054,9 +1100,12 @@ short rsrc_gaddr(short type, short index, void *address)
     return 1;
 }
 
+/* Answer only the dialog calls the tests make, matched by dialog number and field
+   count, with the scripted result; any other call aborts. */
 short __wrap_run_dialog_default(short dialog, short mode, short flags, void *fields, void *data, short count)
 {
     struct editor_fixture *state = editor_fixture_state();
+    /* Dialog 24 runs on the main tree and calls the page update hook once. */
     if (dialog == 24 && count == 1 && !mode && !flags) {
         state->dialog = dialog;
         st_write_pointer(atari_mem + st_page_tree_ptr, st_cell_pointer(st_main_tree_ptr));
@@ -1071,10 +1120,12 @@ short __wrap_run_dialog_default(short dialog, short mode, short flags, void *fie
         if (mode || flags || !fields || !data)
             abort();
         state->dialog = dialog;
+        /* Dialog 11 returns its value from setting. */
         if (dialog == 11)
             be_write16(data, (uint16_t)state->setting);
         return state->result;
     }
+    /* Dialog 2 is the range subdialog: return from and to as bytes. */
     if (dialog == 2 && count == 4 && !mode && !flags) {
         state->dialog = dialog;
         unsigned char *range = data;
@@ -1084,6 +1135,7 @@ short __wrap_run_dialog_default(short dialog, short mode, short flags, void *fie
         st_write_pointer(atari_mem + st_page_data_long, range);
         return state->range_result;
     }
+    /* Dialogs 19 and 7 (and -4 below) keep their data in page for the test to check. */
     if ((dialog == 19 && count == 40) || (dialog == 7 && count == 8)) {
         if (mode || flags || !fields || !data)
             abort();
@@ -1100,6 +1152,9 @@ short __wrap_run_dialog_default(short dialog, short mode, short flags, void *fie
     return editor_fixture_state()->result;
 }
 
+/* Positioned dialogs: -8 (range on the arrangement start), 25 (row dialog), 15 and 13.
+   Dialog 15 writes to, target_pattern and target_channel into its data words 2..4,
+   and returns 0 when called again while state->dialog is still 15; dialog 13 writes from and to. */
 short __wrap_run_dialog_at(short dialog, short mode, short flags, void *fields, void *data, short left, short top, short count)
 {
     (void)left;
@@ -1137,7 +1192,7 @@ short __wrap_run_dialog_at(short dialog, short mode, short flags, void *fields, 
 void __wrap_renew_song_and_refresh_cursor(short action, short argument, short mode)
 {
     (void)mode;
-    svc_0C(0x72);
+    svc_0C(0x72); /* renew_service in editor_links.c */
     editor_fixture_state()->mode = action;
     editor_fixture_state()->operation = argument;
 }
@@ -1237,6 +1292,8 @@ short __wrap_hide_mouse(void) { return 0; }
 short __wrap_restore_mouse_shape(short previous) { return previous; }
 short __wrap_compact_edited_track(void) { return (short)svc_22(st_word(st_working_object_word)); }
 void __wrap_check_cartridge_hardware(void) {}
+/* Play back a scripted drag: while drag_samples remain, each read puts the mouse at
+   drag_x (unless 0), drag_y with drag_button held (default left); then release. */
 short __wrap_read_mouse(void)
 {
     struct editor_fixture *state = editor_fixture_state();
@@ -1264,6 +1321,8 @@ short __wrap_set_clip_rect(short left, short top, short width, short height)
     return 0;
 }
 
+/* The items come as a zero-terminated word list in memory when flags has 0x100,
+   otherwise as zero-terminated arguments; bit 0 of flags is stored per item. */
 void __wrap_set_objects_hidden(int flags, ...)
 {
     va_list args = {0};
@@ -1282,6 +1341,8 @@ void __wrap_set_objects_hidden(int flags, ...)
     va_end(args);
 }
 
+/* Type input_name into the input dialog's text, as the user would, and record
+   where the edit field starts. */
 void __wrap_show_dialog_at(short dialog, short mode, short field, short left, short top)
 {
     if (mode || field != 1 || dialog < input_dialog_first || dialog > input_dialog_last)
@@ -1313,6 +1374,8 @@ void v_show_c(short handle, short reset)
     ++editor_fixture_state()->cursor_shows;
 }
 
+/* Only 31 x 24 fields are expected. Style 0 draws the blank field text, styles 1
+   and 2 the choice text; style 2 is counted but not added to the text trace. */
 void __wrap_draw_padded_parameter_text(short left, short top, short width, void *text, short height, short style)
 {
     if (width != 31 || height != 24 || style < 0 || style > 2)
@@ -1463,7 +1526,7 @@ short appl_find(char *name)
     abort();
 }
 
-/* Device and application calls outside the editor fixture. */
+/* Song, track, sync reference and file-reading routines the tests must not reach. */
 void __wrap_prepare_record_track(short mode, short object)
 {
     (void)mode;

@@ -47,9 +47,9 @@ constexpr unsigned mu_mesag = 16;
 constexpr unsigned mu_timer = 32;
 
 constexpr short mn_selected = 10;                 /* message: a menu item was chosen */
-constexpr short wm_redraw = 20;
-constexpr std::size_t message_words = 8;
-constexpr std::size_t message_limit = 32;
+constexpr short wm_redraw = 20;                  /* message: redraw a window's area */
+constexpr std::size_t message_words = 8;          /* an AES message buffer is 8 words */
+constexpr std::size_t message_limit = 32;         /* more waiting messages are dropped */
 constexpr DWORD double_click_ms = 300;
 constexpr DWORD poll_ms = 20;                     /* the menu and dialog loops look at the mouse this often */
 constexpr DWORD idle_ms = 50;                     /* evnt_multi looks at the mouse rectangles this often */
@@ -64,7 +64,7 @@ constexpr DWORD aes_tick_ms = 20;
 constexpr int menu_bar_object = 1;
 constexpr int menu_titles = 2;
 
-constexpr std::size_t screen_bytes = 32000;
+constexpr std::size_t screen_bytes = 32000;       /* 640 x 400 monochrome: 80 bytes x 400 lines */
 constexpr std::size_t menu_text_limit = 63;
 constexpr std::size_t compare_limit = 127;
 constexpr unsigned byte_mask = 0xFF;
@@ -532,6 +532,8 @@ void trace_event_result(unsigned flags, unsigned result, std::span<const be<shor
 
 }  // namespace
 
+/* Queues an AES message for the program: words type, sender ap_id 1, extra length 0, handle, then 4 words
+   (for WM_REDRAW the x, y, w, h of the area). */
 void aes_post_message(short type, short handle, short word_1, short word_2, short word_3, short word_4)
 {
     std::vector<Message> &messages = events().messages;
@@ -566,6 +568,8 @@ void aes_request_menu(const char *text)           /* any thread */
     state.requested_menu = text;
 }
 
+/* AES evnt_multi: waits for any of the events in flags_word (MU_KEYBD, MU_BUTTON, MU_M1/M2, MU_MESAG, MU_TIMER)
+   and returns the bits of those that happened. Runs the menu bar itself when the mouse is on a title. */
 short evnt_multi(short flags_word, short bclicks, short bmask, short bstate, short m1flags, short m1x, short m1y, short m1w,
                  short m1h, short m2flags, short m2x, short m2y, short m2w, short m2h, be<short> *msgbuf, short timer_lo,
                  short timer_hi, be<short> *mouse_x, be<short> *mouse_y, be<short> *mbutton, be<short> *kstate, be<short> *kreturn,
@@ -653,6 +657,8 @@ short evnt_multi(short flags_word, short bclicks, short bmask, short bstate, sho
     }
 }
 
+/* AES form_do: runs a dialog until an EXIT or TOUCHEXIT object is clicked or Return picks the DEFAULT one;
+   returns that object. start is the first editable field (0: the first one in the tree). */
 short form_do(OBJECT *tree, short start)
 {
     const Dialog dialog = look_at_dialog(tree);

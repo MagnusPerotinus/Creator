@@ -5,35 +5,37 @@
 
 enum {
     definition_count = 8,
-    initial_duration = 16,
+    initial_duration = 16,   /* note length of a new row, in ticks */
     controller_height = 16,
     controller_style = 12,
-    field_limit_offset = 6,
+    field_limit_offset = 6,  /* field record maximum; with maximum 1 wait for the button release */
     word_bits = 16,
-    quantize_parameter = 8,
+    quantize_parameter = 8,  /* track parameter number */
+    /* Definition setting numbers (hit code - setting_base) */
     redraw_setting = 7,
     score_setting = 8,
     final_setting = 9,
-    remap_action = 6,
+    remap_action = 6,        /* row dialog exit object: remap the row's events to the edited settings */
     definition_bytes = 8,
     default_zoom = 3,
     default_grid = 4,
     default_height = 8,
     default_style = 0x4c,
-    disabled_row = 0x60,
-    first_drum = 36,
+    disabled_row = 0x60,     /* status byte of an unused row */
+    first_drum = 36,         /* GM bass drum: the default drum rows are notes 36-51 */
     controller = 0xb0,
     pressure = 0xd0,
     pitch_bend = 0xe0,
-    volume = 7,
+    volume = 7,              /* controller numbers */
     modulation = 1,
-    linked = 1,
+    linked = 1,              /* row byte 3 bit: events may not share a time with the other linked rows */
     last_position = 0xffff0,
-    offscreen = -999,
-    dialog_number = 25,
+    offscreen = -999,        /* row bottom far off screen for clear_linked_list_rows_at_tick */
+    dialog_number = 25,      /* resource tree of the row definition dialog */
     dialog_fields = 6,
     dialog_offset = 13,
     setting_value_format = 9,
+    /* Row field numbers (hit code - row_field_base) */
     shift_field = 2,
     status_field = 4,
     right_button = 2,
@@ -131,7 +133,7 @@ void drag_list_column_divider(void)
 void notify_active_score_task(void)
 {
     if (st_word(st_score_active_word))
-        svc_2E(1);
+        svc_2E(1); /* message 1 to the score task */
 }
 
 /* 0x11A868 edit_list_setting */
@@ -169,6 +171,9 @@ static void swap_rows(short bottom, void *row, short other_bottom, void *other)
 }
 
 /* 0x11A8DA list_row_header_click */
+/* Drag a row by its name: dropped outside the rows it clears the row's events (after an alert); dropped on
+   another row with Shift or the right button the two rows swap, otherwise its events are remapped to that
+   row (remap_list_row_events). */
 void list_row_header_click(short bottom, void *row)
 {
     long tick = packed_tick(st_pointer(st_cursor_value()));

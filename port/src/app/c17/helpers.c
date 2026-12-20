@@ -10,7 +10,7 @@ enum {
     decimal_base = 10,
     short_field_width = 6,
     number_field_width = 9,
-    digit_glyph_offset = 0x20,
+    digit_glyph_offset = 0x20,   /* '0'-'9' (0x30) -> the font's alternate digit glyphs at 0x10-0x19 */
     default_list_setting = 16,
     end_of_sysex = 0xf7,
     register_bits = 32,
@@ -170,6 +170,7 @@ long invert_bit_range(long value, short first, short last)
 }
 
 /* 0x128662 divide_four_decimals */
+/* dividend / divisor * 10000, i.e. the quotient with four decimal places (tempos in 1/10000 BPM). */
 long divide_four_decimals(long dividend, long divisor, long unused)
 {
     const long pair_scale = 100;
@@ -183,6 +184,7 @@ long divide_four_decimals(long dividend, long divisor, long unused)
 }
 
 /* 0x1286EC scale_fraction */
+/* amount * numerator / denominator without overflowing the product for large amounts. */
 long scale_fraction(long amount, long numerator, long denominator)
 {
     const long whole = pc_ldiv(amount, denominator);
@@ -276,6 +278,8 @@ static void write_extension(char *dot, const char *extension)
 }
 
 /* 0x1145C2 make_dos_file_name */
+/* Turn the first eight characters into an upper-case 8.3 name with `extension`; any character other than
+   A-Z and 0-9 becomes a space. */
 void make_dos_file_name(void *name, void *extension)
 {
     char *text = name;

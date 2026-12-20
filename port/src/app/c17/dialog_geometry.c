@@ -2,6 +2,7 @@
    use absolute coordinates and the text routines use baselines. */
 #include "page_focus.h"
 
+/* object_next and object_tail are the ob_next and ob_tail offsets in an OBJECT. */
 enum { object_next = 0, object_tail = 4, link_limit = 30000, point_bytes = 8, bottom_offset = 6 };
 
 static void panel_origin(void *tree, short item, enum st_cell left, enum st_cell top)

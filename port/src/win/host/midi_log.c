@@ -11,6 +11,9 @@
 #include <mmsystem.h>
 #include <process.h>
 
+/* batch_capacity: bytes per buffer (records and payloads); once one fills up, logging stops (overflow).
+   preview_bytes: an untimed log shows only this many bytes of a longer message.
+   batch_ms: how long the writer waits to collect a burst before writing it. */
 enum { batch_capacity = 1024 * 1024, preview_bytes = 16, batch_ms = 20, first_status = 0x80 };
 
 struct record {
@@ -103,6 +106,7 @@ static bool write_batch(struct writer *log, const struct batch *batch)
     return fflush(log->file) == 0 && !ferror(log->file);
 }
 
+/* The file thread: swaps the pending batch with the spare one under the lock, then writes it without the lock. */
 static unsigned __stdcall write_messages(void *context)
 {
     struct writer *log = context;

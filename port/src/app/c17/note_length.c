@@ -4,6 +4,10 @@
 #include "editor_services.h"
 #include "event_fields.h"
 
+/* length_dialog is resource tree 11; title_offset and signature_offset are byte offsets of the
+   ob_spec of its title and signature objects. length_descriptor is the atari_mem offset of the length
+   field descriptor. absolute_length and defer_refresh are special field ids for edit_note_length: set
+   the given length, and set it without redrawing. keyboard_accept is the dialog's Return result. */
 enum {
     length_dialog = 11,
     title_offset = 0x54,
@@ -76,7 +80,8 @@ void compute_note_graphic_length(void)
     st_put_long(st_graphic_length_long, length < minimum_graphic ? minimum_graphic : length);
 }
 
-/* 0x10EC9E duplicate_cursor_event */
+/* 0x10EC9E duplicate_cursor_event
+   Inserts a copy of the event one grid step later with velocity 0, i.e. a release for a note. */
 void duplicate_cursor_event(void)
 {
     st_run_cursor(st_decode_callback);
@@ -126,7 +131,9 @@ static long length_field(long value, short step)
     return change_field_value(value, step, (long)st_address(atari_mem + length_descriptor), left, top, 0, 0, 0, 0, 0);
 }
 
-/* 0x10ED0C edit_note_length */
+/* 0x10ED0C edit_note_length
+   Changes the length of the note at the cursor by moving its release; a note without one gets a
+   release first. Other field ids step the current length through the length field. */
 void edit_note_length(short field_id, long length_ticks)
 {
     if (decoded(st_flags_ptr) || !starts_note())

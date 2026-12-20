@@ -30,8 +30,8 @@ using Record = std::array<unsigned char, song::event_size>;   /* one record, kep
 
 constexpr std::uint32_t end_position = song::list_end;        /* ends an event list */
 constexpr std::uint32_t marker_position = song::take_end;     /* the sort of svc 0x30 stops here as well */
-constexpr std::uint32_t merge_minimum = 0xBB8;    /* free bytes needed for the merge buffer */
-constexpr std::ptrdiff_t merge_reserve = 0x7D0;   /* kept free behind events_end while merging */
+constexpr std::uint32_t merge_minimum = 0xBB8;    /* free bytes needed for the merge buffer (3000) */
+constexpr std::ptrdiff_t merge_reserve = 0x7D0;   /* kept free behind events_end while merging (2000) */
 constexpr std::ptrdiff_t merge_gap = 0x14;        /* the buffer starts this far behind the reserve */
 
 /* Sort mode bits (D5 in the loader). */
@@ -375,7 +375,8 @@ unsigned char *offset(unsigned char *address, std::ptrdiff_t bytes) { return add
 
 /* FUN_00045374: the list at `first` holds two sorted runs; the second one starts where the positions fall
    (searched from `second`). Sorts the second run, merges both through a buffer behind events_end and copies
-   the result back. Without room (or with one run only) it sorts the whole list instead (FUN_000454D4). */
+   the result back. Without room (or with one run only) it sorts the whole list instead (FUN_000454D4,
+   sort_events). */
 MergeResult merge_events(Event first, Event second)
 {
     const Event start = first_head(first);

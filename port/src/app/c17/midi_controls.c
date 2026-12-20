@@ -2,6 +2,9 @@
    while the user is dragging. Only selected sliders move as a group. */
 #include "midi_panel.h"
 
+/* saved_controls is the offset of the 16 preset rows in the selection block. Statuses 0xf0-0x120 in
+   steps of 16 (from the panel's type field) become pseudo events (0x70) whose number is the type less
+   first_bias (upper row) or second_bias (lower row). The *_item values are panel tree objects. */
 enum {
     saved_controls = 0x1d10, parameter_item = 7, program = 0xc0, pressure = 0xd0,
     bend = 0xe0, special_first = 0xf0, special_last = 0x120, special_step = 16,
@@ -35,7 +38,10 @@ static void change_page(short normal)
     st_put_word(st_dialog_active_word, st_word(st_dialog_active_word) - 1);
 }
 
-/* 0x1178A0 apply_midi_panel_field */
+/* 0x1178A0 apply_midi_panel_field
+   A changed panel value: the type field switches between the normal and the transform page, the port
+   field moves the panel to another port, and a channel slider sends its event at the song position
+   (program changes are only previewed while being dragged). */
 void apply_midi_panel_field(long value, void *field, void *address)
 {
     if (be_read16(field) == parameter_item) {
@@ -104,7 +110,9 @@ void handle_midi_panel_value(long value, short index, void *field, void *address
     }
 }
 
-/* 0x11763C edit_selected_midi_fields */
+/* 0x11763C edit_selected_midi_fields
+   Preset row `group`: save stores the channel values (unselected ones as mute_bit when a modifier is
+   held); recall applies the stored ones, or with Shift selects the channels that have a value. */
 void edit_selected_midi_fields(short save, short group)
 {
     unsigned char *row = st_cell_pointer(st_selection_long) + saved_controls + (group & channel_mask) * channel_count;

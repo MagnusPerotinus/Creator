@@ -16,7 +16,7 @@ enum {
     relocated = 0xb00,
     mark_deleted = 0x7f00,
     duplicate_distance = 96,
-    short_note_title = 0x129 * 2,
+    short_note_title = 0x129 * 2,   /* language key of the dialog title, inside the transform field table */
     minimum_length = 12,
     channel_byte = 5,
     first_scoped_type = 5,
@@ -95,7 +95,10 @@ static void copy_attack(bool merge_channels, long minimum)
     }
 }
 
-/* 0x106B8A delete_short_notes_in_track */
+/* 0x106B8A delete_short_notes_in_track
+   Copies the track into the record buffer, giving every note an explicit release and leaving out
+   notes shorter than minimum and the old releases; svc_0B then makes the copy the track and the old
+   events the Undo object 2. */
 void delete_short_notes_in_track(short object, short merge_channels, long minimum)
 {
     set_decoded(st_move_depth_ptr, 1);
@@ -137,6 +140,10 @@ short seek_event_position(long tick, void *event)
     return (short)(position() < tick_mask);
 }
 
+/* Marks earlier events of the same status within that status's duplicate window (ticks) as deleted,
+   so the later event survives. The per-status mode says what else must match: 0 the channel; 1 the
+   channel and the first byte (note, controller); 2 is for pseudo events: types 5 and 6 as mode 1,
+   type 1 by first byte on any channel, other types never; 3 the first byte and the channel pair. */
 static void mark_previous(unsigned char *first, unsigned char *event)
 {
     int status = event[1] & status_mask;
@@ -163,7 +170,9 @@ static void mark_previous(unsigned char *first, unsigned char *event)
     }
 }
 
-/* 0x10A6B2 delete_double_events */
+/* 0x10A6B2 delete_double_events
+   Walks the track backwards marking duplicates, then compacts it. With the duplicate option the note
+   on and note off windows are set to 96 ticks first. */
 void delete_double_events(short object)
 {
     if (object_edit_phase(1, 0, object))
@@ -184,7 +193,10 @@ void delete_double_events(short object)
     object_edit_phase(2, 0, object);
 }
 
-/* 0x12A8D2 correct_note_lengths */
+/* 0x12A8D2 correct_note_lengths
+   Legato (fill_gaps) extends each note to just before the next note on; Overlap (trim_overlaps)
+   shortens notes that reach the next one, and asks once whether chord notes at the same tick are
+   deleted (button 2). */
 void correct_note_lengths(short object_index, short mode)
 {
     open_object_in_editor(object_index);

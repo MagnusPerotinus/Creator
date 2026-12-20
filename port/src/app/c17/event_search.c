@@ -9,10 +9,12 @@ enum {
     channel_mask = 15,
     sysex = 0xf0,
     pseudo = 0x70,
-    special_record = 0x12
+    special_record = 0x12    /* pseudo event 18: its continuation records are not a text line */
 };
 
 /* 0x10A3F2 seek_matching_decoded_event */
+/* Find the decoded event again in `object` after the list changed: the event with the same position,
+   status and data, else the last one at that position, else the first one after it. */
 void seek_matching_decoded_event(short object)
 {
     long tick = position();
