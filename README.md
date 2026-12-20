@@ -51,5 +51,5 @@ The packaging command tests Release, verifies the ZIP under `release`, and check
 ## Credits
 
 - **C-Lab and Gerhard Lengeling** for Creator. The original manual also credits **Chris Adam** and **Rainer Schupp**.
-- - **[John Novak](https://github.com/johnnovak)** and the **[DOSBox Staging](https://www.dosbox-staging.org/)** team for the [adaptive CRT shaders](https://github.com/dosbox-staging/dosbox-staging/pull/2777). Novak created the 1080p VGA shader and tuned the 1440p and 4K presets for **Hyllian**'s CRT shader, ported to DOSBox by **Tyrells**.
+- **[John Novak](https://github.com/johnnovak)** and the **[DOSBox Staging](https://www.dosbox-staging.org/)** team for the [adaptive CRT shaders](https://github.com/dosbox-staging/dosbox-staging/pull/2777). Novak created the 1080p VGA shader and tuned the 1440p and 4K presets for **Hyllian**'s CRT shader, ported to DOSBox by **Tyrells**.
 - **[MagnusPerotinus](https://github.com/MagnusPerotinus)** for the Windows x64 port.
