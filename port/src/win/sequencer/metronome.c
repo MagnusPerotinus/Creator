@@ -19,7 +19,7 @@ constexpr unsigned char click_period = 0x3B;      /* the sound chip's click */
 constexpr int owed_limit = 1000;                  /* clocks sent at once after a count-in */
 }  // namespace
 
-/* ---- the metronome (step 48) ---- */
+/* ---- the metronome ---- */
 
 void midi_click()                                 /* FUN_000472FA: the click note, on and at once off */
 {

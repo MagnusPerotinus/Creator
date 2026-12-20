@@ -1,4 +1,4 @@
-/* Event cursor services of the C-Lab loader (step 36), translated from the loader's 68000 code (CREATOR.PRG;
+/* Event cursor services of the C-Lab loader, translated from the loader's 68000 code (CREATOR.PRG;
    addresses in the comments, disassembly in Git 97c9a05:creator-work/logs/step19-svc-asm.txt and dis-loader-full.txt).
 
    An event list is a row of 6-byte records in song memory (big-endian): a head (long) and a word.

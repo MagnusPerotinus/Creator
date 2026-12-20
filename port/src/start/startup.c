@@ -1,4 +1,4 @@
-/* Windows entry point of the Creator port (step 14). Runs the program's main (creator_main) after the
+/* Windows entry point of the Creator port. Runs the program's main (creator_main) after the
    start-up work of the Pure C library. For test runs it logs crashes and hangs to creator-stubs.log:
    native x64 unwind data gives the instruction pointer and callers.
    CREATOR_WATCHDOG sets a time limit in seconds for hidden tests. */
@@ -118,7 +118,7 @@ LONG WINAPI on_crash(EXCEPTION_POINTERS *info)
     ExitProcess(3);
 }
 
-/* Script command "watch offset" (step 58): a hardware write watchpoint (debug register DR0, one byte) on song
+/* Script command "watch offset": a hardware write watchpoint (debug register DR0, one byte) on song
    memory. Every write logs "WATCH" with the writing code's return chain (names: tools\first-run.ps1 /
    addr2line) and the program goes on. The main thread's debug registers can only be set from another
    thread while it is suspended. */
@@ -176,7 +176,7 @@ void watchdog()
 
 /* CREATOR_PROFILE=ms: samples the main thread every ms milliseconds and logs, at exit, the most frequent
    return chains (address of the code and 8 callers; tools\profile-names.ps1 turns them into function names).
-   Shows which loop the program sits in, for example while a mouse button is held (step 67). */
+   Shows which loop the program sits in, for example while a mouse button is held. */
 constexpr std::size_t profile_slots = 512;
 constexpr std::size_t profile_depth = 9;
 using Chain = std::array<Address, profile_depth>;

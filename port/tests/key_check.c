@@ -1,4 +1,4 @@
-/* Key translation (step 70): Windows virtual keys and scan codes -> Atari scan code << 8 | ASCII. */
+/* Key translation: Windows virtual keys and scan codes -> Atari scan code << 8 | ASCII. */
 #include <windows.h>
 #include "check.hpp"
 #include <cstdio>

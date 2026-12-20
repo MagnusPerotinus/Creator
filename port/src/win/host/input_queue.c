@@ -1,5 +1,5 @@
-/* The input the program sees (step 26): the mouse state, a queue of button changes and keys for the AES, and
-   keyboard macros (step 70). The window (screen_window.c) and test scripts (input_script.c) feed it. */
+/* The input the program sees: the mouse state, a queue of button changes and keys for the AES, and
+   keyboard macros. The window (screen_window.c) and test scripts (input_script.c) feed it. */
 #include <windows.h>
 
 #include <algorithm>

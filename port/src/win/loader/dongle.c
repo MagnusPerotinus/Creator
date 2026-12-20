@@ -1,4 +1,4 @@
-/* The C-Lab dongle (step 57). The loader's dongle_query (0x43FC4, hidden code run from the vector area)
+/* The C-Lab dongle. The loader's dongle_query (0x43FC4, hidden code run from the vector area)
    strobes $FB00F2, then reads the word at $FB0000 + challenge (count + 1) times; the last word is the answer.
    The dongle's logic is not documented anywhere and no dump exists, so the port gives each question the
    answer that keeps the program on the path a genuine dongle gives; every one is read from the code that

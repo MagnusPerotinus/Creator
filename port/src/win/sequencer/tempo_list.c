@@ -1,4 +1,4 @@
-/* The tempo list (step 47c), translated from the loader's 68000 code (CREATOR.PRG 0x48530-0x487A0; disassembly
+/* The tempo list, translated from the loader's 68000 code (CREATOR.PRG 0x48530-0x487A0; disassembly
    in Git 97c9a05:creator-work/logs/step47c-asm2.txt).
 
    Object 5 holds tempo points: a P_USER 1 event (status 0x70, data 1 = 1, data 2 = whole BPM) at a song

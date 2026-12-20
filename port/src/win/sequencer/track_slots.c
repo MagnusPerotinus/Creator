@@ -1,11 +1,11 @@
-/* The loader's track slots (step 45b): the events of the song go out from here, translated from the loader's
+/* The loader's track slots: the events of the song go out from here, translated from the loader's
    68000 code (CREATOR.PRG; addresses in the comments, disassembly in Git 97c9a05:creator-work/logs/step45b-asm*.txt).
 
    The play routine keeps 68 slots (0x00-0x43), each playing one object's event list:
      slot 0        the arrange list (object 3) in arrange mode, else object 0
      slots 1-64    the tracks of the patterns: 16 per arrange column a-d (pattern p = objects (p+1)*16 ..)
      slots 0x41-42 more objects (set by the program; played like slot 0)
-     slot 0x43     object 1, the record buffer: MIDI thru and recording (step 47d)
+     slot 0x43     object 1, the record buffer: MIDI thru and recording
    Per slot (longs at): slot_time next event time, slot_event event pointer, slot_object object number,
    slot_offset position offset (the object's delay + the offset of its arrange column). Every tick the slots
    whose time has come send their events (FUN_0004779C); an arrange event loads a pattern's 16 tracks into its
@@ -75,7 +75,7 @@ struct SoundingNote {
     unsigned bitmap_index() const { return (note + 16U * channel) & 0x7FU; }
 };
 
-/* ---- notes still sounding, per slot (step 45d) ----
+/* ---- notes still sounding, per slot ----
    The loader keeps per slot a bit table of the notes it switched on (0x44DBC/0x44DA2, tables behind
    0x4A168 + 0x440) and sends their note-offs when a slot gets another object (0x44BF6, via 0x44C5E). Here a
    short list per slot does the same job: a note-on adds, its note-off removes; notes_off sends the
@@ -646,7 +646,7 @@ void play_slot_events(int slot, bool silent)
     }
 }
 
-/* ---- the record slot 0x43 (step 47d): MIDI thru ----
+/* ---- the record slot 0x43: MIDI thru ----
 
    The receive routines (recorder.c) write what comes in at the record write pointer; slot 0x43 points at
    the next of those events and is due at once (time 0) while one is there, so the next tick sends it out

@@ -1,4 +1,4 @@
-/* ST timing for loops that count calls instead of time (step 67). Several loops of the program poll the mouse
+/* ST timing for loops that count calls instead of time. Several loops of the program poll the mouse
    without waiting and rely on the time the ST needs for each call: drag_list_item (0x103232) waits 651 vq_mouse calls
    (about 0.16 s) before a held click becomes a drag, wait_for_drag_button_change 170 calls for the second button, and
    transport_click_loop (0x11CB74) repeats a held value step as fast as objc_find, the step and the redraw allow. On a PC these

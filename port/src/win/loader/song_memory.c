@@ -1,4 +1,4 @@
-/* Song memory of the C-Lab loader (step 18), translated from the loader's 68000 code (CREATOR.PRG; addresses
+/* Song memory of the C-Lab loader, translated from the loader's 68000 code (CREATOR.PRG; addresses
    in the comments; disassembly in Git 97c9a05:creator-work/logs/step15-svc-asm.txt and loader-svc-dump.txt). All of it is
    Atari memory: big-endian, reached through the views of song_format.hpp.
 
@@ -348,7 +348,7 @@ void song_memory_refresh_end()
 /* svc 0x0C (0x4700C): command by key code through the table at 0x4A320 (code low byte = table byte 3, or
    code high byte = table byte 0). The program uses 0x72 after loading a song (refresh_record_header): without it
    events_end stayed where the old song ended, every object behind it counted as outside the song
-   (check_track_data: "Data ERROR ... leave IMMEDIATELY editor!", step 57) and gaps were opened behind the
+   (check_track_data: "Data ERROR ... leave IMMEDIATELY editor!") and gaps were opened behind the
    end. The other commands are transport keys of the real-time system (play_routine.c). */
 long svc_0C(short code)
 {
@@ -474,7 +474,7 @@ long svc_0B(short object)
 /* svc 0x05 (0x43376): the word at base + offset. The program reads the cartridge port with it - the dongle:
    run_main_key_checks on every key ($FA00EA, $FB00EA, $FB0000 + table bytes, through trap #8) and
    check_dongle_in_editor (0x11FE5C) when an object is opened for editing (song header long 900 = 0xA0000 + the
-   long at svc 0x2D + 0x70 = 0xF00000 + 0xEA, and 0x10000 further: $FA00EA + $FB00EA; step 60 found it, Force
+   long at svc 0x2D + 0x70 = 0xF00000 + 0xEA, and 0x10000 further: $FA00EA + $FB00EA; without it, Force
    Legato crashed). They answer 0x8100 (dongle.c); Atari addresses below 16 MB are program memory, others host
    addresses. */
 long svc_05(long base, long offset_from_base)
@@ -627,7 +627,7 @@ long svc_28(short object)                         /* 0x4508C: empty object n */
     return 0;
 }
 
-/* ---- event lists (step 19, first part) ---- */
+/* ---- event lists ---- */
 
 long svc_26(long delta)                           /* 0x457E6: move the events from the cursor by delta */
 {

@@ -1,4 +1,4 @@
-/* GEMDOS on Windows (step 13): memory, files, drives and paths. The data folder (stub_data_folder)
+/* GEMDOS on Windows: memory, files, drives and paths. The data folder (stub_data_folder)
    stands for the root of the Atari disk; Atari paths like C:\SONGS\X.SON map to <data folder>\SONGS\X.SON.
    File contents are passed through unchanged (Atari byte order; the program reads them as such). The
    signatures are those of the ST library (functions.h), so names and buffers arrive as plain pointers. */
@@ -90,7 +90,7 @@ long gemdos_error(int error)
 }
 
 /* Song files (*.SON) put their name into the window title; the end of writing one tells the window that the
-   song is saved (its close question waits for that, step 73). */
+   song is saved (its close question waits for that). */
 bool is_song_file(std::string_view name)
 {
     constexpr std::string_view extension = ".SON";
@@ -345,7 +345,7 @@ long Pexec(short mode, char *fname, void * /*cmdline*/, void * /*env*/)
     }
     /* NOTATOR.FTN stays in memory on the ST and notes its end in the score task block; the program keeps its
        song memory above that end and later lets the song run on from its Malloc(4) block through the task's
-       place (step 76). The port reserves the same place, so FREE shows what the original shows. */
+       place. The port reserves the same place, so FREE shows what the original shows. */
     if (mode == 0 && fname != nullptr && std::string_view(fname).ends_with("NOTATOR.FTN")) {
         MemoryArea &area = memory_area();
         const std::size_t end = std::min(area.used + loader_var::score_task_memory_bytes, MemoryArea::size);

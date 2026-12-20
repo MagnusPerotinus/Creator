@@ -1,4 +1,4 @@
-/* MIDI output routines of the C-Lab loader (step 44), translated from the loader's 68000 code (CREATOR.PRG;
+/* MIDI output routines of the C-Lab loader, translated from the loader's 68000 code (CREATOR.PRG;
    disassembly in Git 97c9a05:creator-work/logs/step44-midi-asm.txt and step44-send-asm.txt).
 
    The loader writes MIDI bytes through one entry (FUN_00041B06) that jumps to the routine of the current
@@ -82,7 +82,7 @@ void send_list_all_ports(std::uint32_t list, int channel)
     }
 }
 
-/* ---- MIDI input (step 46) ---- */
+/* ---- MIDI input ---- */
 
 /* The loader's receive interrupts: 0x48162 (ACIA, port A), 0x47D10 (Unitor port B), 0x47F2E (port C). Each
    first sets bit 0 of 0x4A030 (already set: status 5 and the byte is dropped) and clears it at the end.
@@ -223,7 +223,7 @@ long svc_0F()                                     /* 0x464B4: start the real-tim
             be_write16(entries.subspan(2 * number).data(), initial_flags);
     }
     midi_set_input_routine(midi_input);           /* Kbdvbase.midivec and the Unitor interrupts */
-    stub_once("svc_0F: VBL routine, Timer C, mouse vector and trap #2/#13/#14 hooks (steps 45-48)");
+    stub_once("svc_0F: VBL routine, Timer C, mouse vector and trap #2/#13/#14 hooks");
     return 0;
 }
 
@@ -235,7 +235,7 @@ long svc_36()
     return st_number<long>(loader_address(var::midi_byte_hook));
 }
 
-/* svc 0x2E (0x48F8E): a message to the score task. NOTATOR.FTN (step 58) is a 68000 program (C compiled,
+/* svc 0x2E (0x48F8E): a message to the score task. NOTATOR.FTN is a 68000 program (C compiled,
    56 KB, clefs and note drawing) that the program runs with Pexec 0 at start-up: it puts its registers into the
    task block at 0x4AAFA (svc 0x2D), its message routine into 0x4AAFA + 0x40 and its data pointers into
    + 0x44..0x8C, notes the end of its memory in + 0x90 (the program keeps its Mallocs above it), and ends with
@@ -252,7 +252,7 @@ long svc_2E(short task)
 
 /* svc 0x35 (0x49024): hook of an external driver. The loader calls the routine in LOADER_VARS 0x80 (0x47038
    by default: no driver, nothing happens) with the program's command (1-7, from driver_command; 2 = delay
-   settings 150/800, 1000/1) and keeps the Timer A vector in 0x4A248. The driver is PAR.TAB (step 58): a
+   settings 150/800, 1000/1) and keeps the Timer A vector in 0x4A248. The driver is PAR.TAB: a
    resident 68000 program (Pexec 3 + 4, Ptermres) that asks svc 0x0E for LOADER_VARS, puts its command
    dispatcher into LOADER_VARS 0x80 and its end into LOADER_VARS 0x38, and drives the hardware directly: the
    sound chip's I/O ports (printer port data and strobe), the blitter and the cartridge port 0xFA8020-0xFA803B

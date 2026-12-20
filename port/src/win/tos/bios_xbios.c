@@ -1,4 +1,4 @@
-/* BIOS and XBIOS as far as the program uses them (step 13). The screen is an ST high-resolution screen
+/* BIOS and XBIOS as far as the program uses them. The screen is an ST high-resolution screen
    (640x400, 1 plane, 32000 bytes) that screen_window.c shows in a window; MIDI output (Midiws) goes to
    midi_devices.c. The signatures are those of the ST library (functions.h), so pointers arrive as void *. */
 #include <cstdint>

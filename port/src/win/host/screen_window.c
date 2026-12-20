@@ -1,10 +1,10 @@
-/* The ST screen in a Windows window (step 21). The program draws into ST-format screen memory: 640x400,
+/* The ST screen in a Windows window. The program draws into ST-format screen memory: 640x400,
    one plane, 80 bytes per line, bit 7 of a byte = leftmost pixel, 1 = black - the layout of a Windows
    1-bit top-down bitmap with a white/black palette. display.c scales and paints each frame.
    Which memory is shown follows XBIOS Setscreen (the program flips between two screens).
 
    The window runs in its own thread and is redrawn 50 times a second; display.c places the picture. Closing
-   it asks whether to save the song first (step 73); the title shows the song file loaded or saved last.
+   it asks whether to save the song first; the title shows the song file loaded or saved last.
    Test runs: CREATOR_HIDDEN=1 creates no window (nothing on top, no focus taken); CREATOR_SCREENSHOT=file.bmp
    writes the shown screen to a BMP file when the program ends; CREATOR_INPUT_SCRIPT runs an input script
    (input_script.c). Mouse and keys go to the input queue (input_queue.c). */
@@ -28,7 +28,7 @@
 #include "st_cursor.hpp"
 #include "stubs.h"
 
-/* display.c (step 71): picture placement, CRT filter, full screen, saved window placement */
+/* display.c: picture placement, CRT filter, full screen, saved window placement */
 void display_paint(HDC device_context, RECT client, const unsigned char *screen, bool invert);
 bool display_map_mouse(RECT client, int pixel_x, int pixel_y, int *x_position, int *y_position);
 POINT display_unmap(RECT client, int x_position, int y_position);
@@ -378,7 +378,7 @@ void window_thread()
     type.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
     RegisterClassA(&type);
     display_dpi_aware();
-    const DWORD style = WS_OVERLAPPEDWINDOW;       /* resizable (step 71); the picture is letterboxed */
+    const DWORD style = WS_OVERLAPPEDWINDOW;       /* resizable; the picture is letterboxed */
     bool maximized = false;
     bool start_full = false;
     const RECT rect = display_start_rect(style, &maximized, &start_full);
@@ -421,7 +421,7 @@ bool environment_set(const char *name)
 
 }  // namespace
 
-/* ---- keys (step 70) ----
+/* ---- keys ----
    The ST's scan codes are the PC set-1 codes for the main block, so letters, digits and punctuation come
    through WM_CHAR with their scan code. The rest is translated in WM_KEYDOWN: the ST keypad has its own codes
    (0x63-0x72; on the PC they collide with Clr/Home, the arrows and Insert, so keypad 8 was taken for cursor

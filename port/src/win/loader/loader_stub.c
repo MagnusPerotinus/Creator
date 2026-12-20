@@ -1,4 +1,4 @@
-/* The C-Lab loader's start-up and data services (step 13): the trap #8 services that hand out addresses of
+/* The C-Lab loader's start-up and data services: the trap #8 services that hand out addresses of
    loader data, the direct-call table, and the loader detection. Data lives in the loader's memory at its own
    addresses (loader_memory.hpp), so offsets the main program uses stay valid. Song memory, events, MIDI and
    clock services are in the other files of src/win/loader and src/win/sequencer. */
@@ -256,7 +256,7 @@ long svc_31() { stub_once("svc_31 (table)"); return loader_data(table_31_address
 long svc_32() { stub_once("svc_32 (table)"); return loader_data(table_32_address); }
 long svc_34() { stub_once("svc_34 (table)"); return loader_data(loader_var::second_task); }
 
-/* Song memory services (0D, 14, 15, 17, 19, 20, 21, 22, 24, 28, 3A): song_memory.c (step 18). */
+/* Song memory services (0D, 14, 15, 17, 19, 20, 21, 22, 24, 28, 3A): song_memory.c. */
 
 /* ---- direct-call table (svc 0x33): eight loader routines the main program calls through pointers ---- */
 

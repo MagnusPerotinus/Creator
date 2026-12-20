@@ -1,4 +1,4 @@
-/* The settings file (step 73): %APPDATA%\CreatorPort\creator.ini. Section [settings] holds what used to need
+/* The settings file: %APPDATA%\CreatorPort\creator.ini. Section [settings] holds what used to need
    environment variables (data folder, MIDI devices, window scale); section [window] is written by
    display.c (placement and full screen). An environment variable CREATOR_<NAME> still wins over the
    file, and test runs without a window (CREATOR_HIDDEN=1) read only the environment, so they do not depend on

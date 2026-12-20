@@ -121,7 +121,7 @@ extern "C" {
 }
 #endif
 #include "globals.h"
-#ifndef CREATOR_NO_PROTOTYPES   /* optional for code that does not need the program's prototypes; since step 12
+#ifndef CREATOR_NO_PROTOTYPES   /* optional for code that does not need the program's prototypes;
                                    the Pure C names are pc_* and main is creator_main, so nothing clashes */
 #include "editor_services.h"
 #include "creator_c.h"

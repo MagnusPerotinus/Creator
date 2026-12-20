@@ -1,4 +1,4 @@
-/* Windows MIDI devices for the loader's six MIDI ports A-F (steps 44 and 46).
+/* Windows MIDI devices for the loader's six MIDI ports A-F.
 
    Output: the loader sends single bytes per port (on the ST into ring buffers that interrupts empty). Here
    each port has a small parser that turns the byte stream (running status, real-time bytes, SysEx) into

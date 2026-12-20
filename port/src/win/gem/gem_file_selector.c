@@ -117,7 +117,7 @@ short answer_without_window(const char *path, char *file, be<short> *button)
 short gem_choose_file(char *path, char *file, be<short> *button)
 {
     *button = 0;
-    /* step 73: the menu item that opened the selector gives the dialog's title and Open or Save */
+    /* the menu item that opened the selector gives the dialog's title and Open or Save */
     const std::string action = aes_last_menu_text();
     const bool saving = contains(action, "Save") || contains(action, "save") || contains(action, "Write") || contains(action, "Export");
     // Explicit script answers take priority. Windows stays the default.

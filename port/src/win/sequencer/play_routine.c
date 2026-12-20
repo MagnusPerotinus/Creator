@@ -1,4 +1,4 @@
-/* The loader's play routine and transport services (step 45), translated from the loader's 68000 code
+/* The loader's play routine and transport services, translated from the loader's 68000 code
    (CREATOR.PRG; addresses in the comments, disassembly in Git 97c9a05:creator-work/logs/dis-loader-full.txt).
 
    The clock's tick (clock.c, 0x45A00) counts pending ticks; the first pending tick runs the play routine
@@ -280,7 +280,7 @@ void relocate()
         loader_byte(var::no_chase) = low_byte;
     } else {
         /* 0x47458 FUN_0004763C: the MIDI clock counter starts from the song header word 8 (through FUN_00043DDA)
-           on every locate - without it the clocks' phase to the song depended on the timing (step 59c) */
+           on every locate - without it the clocks' phase to the song depended on the timing */
         if (song_ready()) {
             loader_word(var::clock_counter) = static_cast<std::int16_t>(song_word(clock_start_offset));
         }
@@ -346,9 +346,9 @@ void header_words_from_table()
     }
     const std::uint32_t address = base + loader_long(var::table_offset).get();
     /* The program sets 0x800000 + 0x7B0000: the "table" is the cartridge port at 0xFB0000 (and 0xFA0000 below
-       it) - reading $FB0000 + n puts n on the address lines, so these are four more questions to the dongle
-       (step 57). As with the main program's other direct cartridge reads, nothing depends on the answers
-       (the header words were never written before this step either), so they are left out. */
+       it) - reading $FB0000 + n puts n on the address lines, so these are four more questions to the dongle.
+       As with the main program's other direct cartridge reads, nothing depends on the answers
+       (the header words were never written before either), so they are left out. */
     if (address >= cartridge_start && address < cartridge_end) {
         return;
     }

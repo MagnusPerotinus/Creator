@@ -1,4 +1,4 @@
-/* AES windows and graf_* (steps 28-29). GEM windows are drawn into the ST screen like on
+/* AES windows and graf_*. GEM windows are drawn into the ST screen like on
    the ST: a frame of 19-pixel elements (title bar with closer/fuller, info line, vertical/horizontal
    sliders with arrows, sizer) around a work area the program draws itself after a WM_REDRAW message.
    Clicks on the frame become messages (WM_CLOSED, WM_FULLED, WM_ARROWED, WM_VSLID/HSLID, WM_MOVED,
@@ -895,7 +895,7 @@ bool window_frame_click(int x_position, int y_position)
 /* form_dial(FMD_FINISH) (gem_objects.c): TOS redraws the desktop and the window frames in the dialog's box and
    sends the windows a WM_REDRAW; it does not put back the pixels from before. The program redraws its page when
    its main loop gets the message, so an alert raised before that still shows the closed dialog behind it, as
-   on the ST (Copy > Track with the same source and destination, step 73). */
+   on the ST (Copy > Track with the same source and destination). */
 void aes_redraw_area(short x_position, short y_position, short width, short height)
 {
     redraw_area(Rect{x_position, y_position, width, height}, WorkRedraw::exposed);
@@ -903,7 +903,7 @@ void aes_redraw_area(short x_position, short y_position, short width, short heig
 
 /* GEM's file selector is a box over the program's window: when it closes, the window gets a WM_REDRAW for that
    area, and the program does its after-load work in draw_work_area (FUN_001231A8: the song's NOTEPAD when its
-   object 7 text starts with '!', step 59c - the original shows it after Load Song). The port's selector is a
+   object 7 text starts with '!' - the original shows it after Load Song). The port's selector is a
    Windows dialog (or the test answer), so the redraw is posted here. */
 short fsel_input(char *path, char *file, be<short> *button)
 {

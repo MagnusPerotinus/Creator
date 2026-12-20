@@ -1,4 +1,4 @@
-/* The ST's sound chip (YM2149, 0xFF8800) as far as the loader uses it (step 48): the click of the metronome
+/* The ST's sound chip (YM2149, 0xFF8800) as far as the loader uses it: the click of the metronome
    and of tempo following. The loader sets it up once (FUN_000439F4: tone A on, its volume from the envelope,
    envelope period 0x180, shape 3 = one fall and silence) and then clicks by writing the tone period
    (register 0) and the envelope shape 0 (register 13), which starts the envelope again: a short tone that

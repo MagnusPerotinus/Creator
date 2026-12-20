@@ -1,4 +1,4 @@
-/* Line-A initialisation ($A000) for the port (step 14). The original returned the Line-A variable block in
+/* Line-A initialisation ($A000) for the port. The original returned the Line-A variable block in
    D0 and a table of three system font headers (6x6, 8x8, 8x16) in A1; linea_get_vars stores them in globals.
    The high-resolution block and all three fixed-pitch fonts are local. */
 #include <algorithm>

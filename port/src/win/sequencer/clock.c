@@ -1,4 +1,4 @@
-/* Sequencer clock of the C-Lab loader (step 43), translated from the loader's 68000 code (CREATOR.PRG;
+/* Sequencer clock of the C-Lab loader, translated from the loader's 68000 code (CREATOR.PRG;
    addresses in the comments, disassembly in Git 97c9a05:creator-work/logs/step43-clock-asm.txt and -asm2.txt).
 
    On the ST the clock is MFP Timer A: svc 0x13 installs the interrupt routine with Xbtimer, svc 0x37 sets the
@@ -189,7 +189,7 @@ void clock_thread_main()
     }
 }
 
-/* TOS system timers in low memory (step 67): _hz_200 (0x4BA, 200 Hz, Timer C) and the VBL counters _vbclock
+/* TOS system timers in low memory: _hz_200 (0x4BA, 200 Hz, Timer C) and the VBL counters _vbclock
    (0x462) and _frclock (0x466, 71.2 Hz on the monochrome monitor). The program reads _hz_200 for its
    double-click test (read_system_ticks (0x102FC8), poll_mouse_button_repeat (0x1035CA): two presses closer than
    double_click_ticks ticks); while it stood still every press after the start counted as a double click and the first
@@ -297,7 +297,7 @@ void follow_tempo(unsigned steps)                 /* FUN_00040EBC: outside steps
     record_tempo_change();
 }
 
-/* ---- notes from MIDI in as outside steps (FUN_00040CB6, step 47b) ---- */
+/* ---- notes from MIDI in as outside steps (FUN_00040CB6) ---- */
 
 void step_done(unsigned steps, unsigned per_step)   /* 0x40EA2 */
 {
@@ -423,7 +423,7 @@ void running_step(unsigned per_step)
     record_tempo_change();
 }
 
-/* ---- MIDI clock and start / continue / stop from MIDI in (0x48850, 0x489A6, step 47c) ----
+/* ---- MIDI clock and start / continue / stop from MIDI in (0x48850, 0x489A6) ----
 
    clock_flags (0x49F93) says what the song follows: bit 1 MIDI clock (each F8 = clock_ticks ticks, counted
    down by the tick in follow_count; the tempo is pulled towards the clocks), bit 2 a sync position that
@@ -853,7 +853,7 @@ long svc_10()                                     /* 0x47186: stop the real-time
 {
     constexpr unsigned stop_data = 0x1267;        /* FUN_000472C0: Xbtimer(0, 0, 0x1267, 0x1267) */
     set_timer_a(0, stop_data, TimerRoutine::none);
-    stub_once("svc_10: vectors, Timer C, MIDI in back to TOS (FUN_00043994, step 46)");
+    stub_once("svc_10: vectors, Timer C, MIDI in back to TOS (FUN_00043994)");
     return 0;
 }
 

@@ -1,4 +1,4 @@
-/* AES resources and objects (steps 24-25): rsrc_load/rsrc_gaddr, objc_draw/find/offset, form_center/dial,
+/* AES resources and objects: rsrc_load/rsrc_gaddr, objc_draw/find/offset, form_center/dial,
    menu_bar/menu_tnormal and form_alert, drawn with the VDI of gem_vdi.c on the logical screen.
    The native tree definitions live in resources.c.
 
@@ -470,7 +470,7 @@ void draw_object(OBJECT *tree, int object, int x_position, int y_position)
     case g_string:
     case g_title:
         /* a title is drawn on its own by menu_tnormal: it clears its box (GEM inverts it in place), else
-           "Flags" stayed a black box after a choice from that menu that opened no dialog (step 67) */
+           "Flags" stayed a black box after a choice from that menu that opened no dialog */
         if (type == g_title) {                    /* not its last line: that is the bar's line under the titles */
             fill_box(Box{box.left, box.top, box.width, box.height - 1}, 0, white);
         }

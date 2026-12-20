@@ -1,4 +1,4 @@
-/* The small AES calls (step 13): the application's start and end, messages to other GEM programs, and the
+/* The small AES calls: the application's start and end, messages to other GEM programs, and the
    system font's sizes of an ST in high resolution. Resources, objects, menu bar and alerts are in
    gem_objects.c; windows, graf_* and fsel_input in gem_windows.c; evnt_multi, menus and form_do in
    gem_events.c. The signatures are those of the ST library (functions.h). */
@@ -21,7 +21,7 @@ short appl_init()
     return 0;
 }
 
-/* Messages to other GEM programs (step 56): the program looks for C-Lab's sampler program "LYNEX" (draw_matrix_note_bar)
+/* Messages to other GEM programs: the program looks for C-Lab's sampler program "LYNEX" (draw_matrix_note_bar)
    and writes it messages; no other GEM program runs here, so it is never found. */
 short appl_find(char * /*name*/)
 {

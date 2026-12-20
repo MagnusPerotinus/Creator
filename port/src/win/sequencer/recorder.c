@@ -1,4 +1,4 @@
-/* The loader's MIDI input routines: the recorder (steps 47a-47b), translated from the loader's 68000 code
+/* The loader's MIDI input routines: the recorder, translated from the loader's 68000 code
    (CREATOR.PRG; disassembly in Git 97c9a05:creator-work/logs/step47-rx-asm.txt, step47b-portB.txt, step47b-portC.txt).
 
    Each input port has its own receive interrupt - 0x48162 port A (the ACIA), 0x47D10 port B and 0x47F2E port
@@ -11,7 +11,7 @@
    the song when following is on. Notes also go to the clock as outside steps (FUN_0004814A, clock.c).
 
    MIDI clock and the real-time bytes FA-FC (0x48850, 0x489A6) are handled by clock.c (clock_midi_in).
-   Also here (step 47e): the tempo events written into the record buffer (svc 0x39, 0x484A6-0x484D6), the
+   Also here: the tempo events written into the record buffer (svc 0x39, 0x484A6-0x484D6), the
    record state (FUN_000465F8) and the filter table of svc 0x38. */
 #include <array>
 #include <cstddef>
@@ -372,7 +372,7 @@ void status_in(int port, unsigned char status)
     }
 }
 
-/* ---- tempo events (step 47e) ---- */
+/* ---- tempo events ---- */
 
 /* FUN_00048C58: an event from a position and a packed status/data long (data 1 in byte 2, status in the
    top byte, data 2 in byte 1, channel in the top byte's low nibble) */

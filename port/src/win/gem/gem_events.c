@@ -1,4 +1,4 @@
-/* AES events, drop-down menus and dialogs (steps 26-27): evnt_multi, menu selection (MN_SELECTED messages),
+/* AES events, drop-down menus and dialogs: evnt_multi, menu selection (MN_SELECTED messages),
    form_do, from the input of the screen window (input.h). Without a window (test runs) evnt_multi answers
    timer events and form_do the default object, so runs end; CREATOR_EVENT_LIMIT ends a test run after
    that many events. */
@@ -258,7 +258,7 @@ MenuStep track_menu(OBJECT *tree, int title, int box)
 }
 
 /* The screen manager keeps the click: wait for the release and drop it, else the program (which reads the
-   button state itself) took the same click for the page below the item (step 67: Flags > Mouse as Slider also
+   button state itself) took the same click for the page below the item (Flags > Mouse as Slider also
    changed the MIDI channel of track 1). */
 void wait_for_release()
 {
@@ -326,7 +326,7 @@ bool run_menu(OBJECT *tree, int mouse_x, int mouse_y)
     return true;
 }
 
-/* ---- menu choices asked for from outside (step 73): the window's close question runs "Save Song", the
+/* ---- menu choices asked for from outside: the window's close question runs "Save Song", the
    script command "menu text" any item. Handled by the program's next evnt_multi, like a click. ---- */
 
 /* the letters and digits of a text in lower case: the menu spaces some words out ("Save  S O N G") */

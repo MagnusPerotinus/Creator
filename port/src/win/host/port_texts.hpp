@@ -1,4 +1,4 @@
-/* Texts the port shows differently from the original (step 74, 2026-12-02: the copyright year 1992 shown as
+/* Texts the port shows differently from the original (2026-12-02: the copyright year 1992 shown as
    2026, at the user's wish). Each change keeps the length, so nothing in the program's memory or in a resource
    file moves. */
 #pragma once

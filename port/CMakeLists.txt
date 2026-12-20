@@ -32,7 +32,7 @@ include_directories(include)
 add_link_options(-static)            # no MinGW DLLs needed next to the .exe files (they run from anywhere)
 
 option(BUILD_TESTING "Build the optional Creator test suite" OFF)
-file(GLOB_RECURSE SRC_C_SOURCES CONFIGURE_DEPENDS src/*.c)   # (src/win has subfolders since step 63)
+file(GLOB_RECURSE SRC_C_SOURCES CONFIGURE_DEPENDS src/*.c)   # (src/win has subfolders)
 file(GLOB C17_HELPERS CONFIGURE_DEPENDS src/app/c17/*.c)
 set(C17_RUNTIME ${CMAKE_CURRENT_SOURCE_DIR}/src/runtime/purec_runtime.c ${CMAKE_CURRENT_SOURCE_DIR}/src/runtime/st_address.c)
 set(PLAIN_C ${CMAKE_CURRENT_SOURCE_DIR}/src/mem/application.c ${C17_RUNTIME} ${C17_HELPERS} ${CMAKE_CURRENT_SOURCE_DIR}/src/win/host/midi_log.c
@@ -50,7 +50,7 @@ set(RUNTIME_SOURCES $<TARGET_OBJECTS:creator_runtime>)
 add_library(creator_helpers OBJECT ${C17_HELPERS})
 
 # Native Windows services and embedded display assets.
-file(GLOB_RECURSE WIN_SOURCES CONFIGURE_DEPENDS src/win/*.c)   # gem, tos, loader, sequencer, host (step 63)
+file(GLOB_RECURSE WIN_SOURCES CONFIGURE_DEPENDS src/win/*.c)   # gem, tos, loader, sequencer, host
 # Embed the display assets so the application can run alone.
 set(shader_dir "${CMAKE_CURRENT_SOURCE_DIR}/src/win/host/crt_auto")
 set(shader_header "")
@@ -65,7 +65,7 @@ add_library(creator_win STATIC ${WIN_SOURCES} src/win/host/tutorial.cpp src/win/
             src/win/host/st_cursor.cpp)
 target_include_directories(creator_win PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_include_directories(creator_win PRIVATE src/win/host)   # input.h
-set_source_files_properties(src/win/host/display.c PROPERTIES COMPILE_OPTIONS "-O2")   # the CRT filter (step 71)
+set_source_files_properties(src/win/host/display.c PROPERTIES COMPILE_OPTIONS "-O2")   # the CRT filter
 target_link_libraries(creator_win PUBLIC comdlg32 gdi32 winmm shell32 opengl32)   # file dialog (fsel_input), drawing, timer
 add_executable(creator src/start/startup.c src/start/startup_globals.c ${RUNTIME_SOURCES} ${MEM_SOURCES})
 target_compile_options(creator PRIVATE -fno-omit-frame-pointer)

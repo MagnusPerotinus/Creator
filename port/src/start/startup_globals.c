@@ -1,4 +1,4 @@
-/* What the Pure C start-up code (_crt_startup) set before main, done for the port (step 14). */
+/* What the Pure C start-up code (_crt_startup) set before main, done for the port. */
 #include <array>
 #include <cstddef>
 

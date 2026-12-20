@@ -134,7 +134,7 @@ int main()
     check(word_at(0x4A0D4) == 0x3AAA && word_at(0x4A0BE) == 12000u * 0x3AAA / 10000 && word_at(0x4A0DE) == 0x1B);
 
     check(run_seconds(1.0) == 0);                     /* the position stands until it runs */
-    *(unsigned char *)loader_address(0x4A032) |= 1;   /* run (step 45: 0x4A032, not 0x4A030) */
+    *(unsigned char *)loader_address(0x4A032) |= 1;   /* run (0x4A032, not 0x4A030) */
     uint32_t ticks = run_seconds(1.0);                /* 120 BPM, 192 per quarter: 384 a second */
     check(ticks >= 383 && ticks <= 385);
     check(word_at(0x4A0E8) == 0);                     /* the play routine took each tick */

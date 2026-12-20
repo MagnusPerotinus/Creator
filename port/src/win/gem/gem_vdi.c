@@ -1,7 +1,7 @@
-/* VDI on Windows (step 22): one workstation on an ST high-resolution screen (640x400, 1 plane), drawing into
+/* VDI on Windows: one workstation on an ST high-resolution screen (640x400, 1 plane), drawing into
    ST-format screen memory - the logical screen set by XBIOS Setscreen (screen_logical). Covers what the
    program calls: polylines with line styles, filled rectangles and circles with fill styles, clipping,
-   raster copies (vro_cpyfm) and the attribute calls. Text (v_gtext) and the mouse cursor: step 23.
+   raster copies (vro_cpyfm) and the attribute calls. Text (v_gtext) and the mouse cursor: see below.
    Pixel rule of all drawing: a pattern bit 1 is drawn in the colour, 0 is "background", and the writing
    mode decides: 1 replace (background = colour 0), 2 transparent (background left), 3 XOR (bit 1 inverts),
    4 reverse transparent (only background bits drawn). Colour 0 = white (bit 0), 1 = black (bit 1). */
@@ -426,7 +426,7 @@ void vsl_udsty([[maybe_unused]] short handle, short pattern) { attributes().line
 short vst_color([[maybe_unused]] short handle, short color) { attributes().text_color = color; return color; }
 void vs_color([[maybe_unused]] short handle, [[maybe_unused]] short index, [[maybe_unused]] be<short> *rgb) { }   /* monochrome */
 
-/* ---- text (step 23): the three system fonts from linea.c ---- */
+/* ---- text: the three system fonts from linea.c ---- */
 
 const unsigned char *linea_font(int index, int *width, int *height, int *form_width, int *top);
 
@@ -497,7 +497,7 @@ void vdi_push()
 void vdi_pop() { vdi().current = vdi().saved; }
 void vdi_set_font(int index) { attributes().text_font = index; }       /* 0 = 6x6, 2 = 8x16 */
 
-/* ---- input (step 26) ---- */
+/* ---- input ---- */
 
 /* VDI 124: buttons, position */
 void vq_mouse([[maybe_unused]] short handle, be<short> *status, be<short> *x_position, be<short> *y_position)
