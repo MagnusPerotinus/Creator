@@ -1,0 +1,31 @@
+# ST originals and copies of them stay out of the repository (copyright): TOS, the demo songs and their backups,
+# and the data folders the hidden test runs copy them into.
+*.[Ii][Mm][Gg]
+*.[Ss][Oo][Nn]
+*.[Bb][Oo][Nn]
+*.[Ss][Tt]
+*.[Ss][Tt][Xx]
+*.[Mm][Ss][Aa]
+*.[Rr][Oo][Mm]
+*.[Tt][Oo][Ss]
+port/build/
+
+# Keep private inputs and local test output outside the tracked tree.
+*.[Pp][Rr][Gg]
+*.[Rr][Ss][Cc]
+*.[Ff][Tt][Nn]
+*.[Tt][Aa][Bb]
+*.[Bb][Ii][Nn]
+/creator-work/
+/creator-stubs.log
+/docs/Notator SL - Manual - Atari ST.pdf
+manual.pages
+__pycache__/
+*.pyc
+
+# Keep local builds, packages and optional comparison inputs out of Git.
+port/build-release/
+port/build-external/
+release/
+/port/.cmake/
+/port/tests/build/

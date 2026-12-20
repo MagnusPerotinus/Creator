@@ -1,0 +1,7 @@
+# Unit tests. Off here, everything else as in port\.clang-tidy:
+# - magic numbers: the literal values are the test data (expected bytes, positions, screen coordinates);
+# - C arrays, array decay, pointer arithmetic, constant array index, C-style casts: the tests call the ST's C
+#   bindings (be<short> arrays, char * names, void * buffers), index object trees and put test data into raw
+#   song and screen memory, exactly as the decompiled program does - that is what they are there to check.
+InheritParentConfig: true
+Checks: '-cppcoreguidelines-avoid-magic-numbers,-cppcoreguidelines-avoid-c-arrays,-cppcoreguidelines-pro-bounds-array-to-pointer-decay,-cppcoreguidelines-pro-bounds-pointer-arithmetic,-cppcoreguidelines-pro-bounds-constant-array-index,-cppcoreguidelines-pro-type-cstyle-cast'

@@ -1,0 +1,5 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+# Keep the offline guide identical in Git, ZIP and Windows resources.
+docs/Creator-Tutorial.html text eol=lf
+*.pdf binary
