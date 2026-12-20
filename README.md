@@ -2,6 +2,8 @@
 
 Record and edit MIDI, arrange patterns and open Creator 3.16 `.SON` files in the native Windows x64 port.
 
+![The Windows x64 port of Creator running on a large monitor above an Ensoniq EPS-16 Plus and other music devices](docs/creator-on-big-screen.jpg)
+
 **[Download Creator 1.0.0 for Windows x64](https://github.com/MagnusPerotinus/Creator/releases/download/1.0.0/CreatorPort-1.0.0-win-x64.zip)** · [Release notes](https://github.com/MagnusPerotinus/Creator/releases/tag/1.0.0)
 
 Extract the ZIP to a writable folder and run `creator.exe`. A blank song is ready immediately. To use your own template, put `AUTOLOAD.SON` in your song folder. Select **Desk → MIDI Ports** to configure your devices.
